@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cms-catalogue:stock.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "items"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "items": {
+      "type": "object",
+      "maxProperties": 10000,
+      "propertyNames": { "$ref": "urn:cms-catalogue:common.v1#/$defs/id" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["price", "a"],
+        "properties": {
+          "price": { "type": "number", "minimum": 0.01, "maximum": 10000000 },
+          "a": { "enum": ["in", "low", "avail"] }
+        }
+      }
+    }
+  }
+}

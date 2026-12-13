@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cms-catalogue:taxonomy.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "categories", "attributeDefs"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "categories": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "parent"],
+        "properties": {
+          "id": { "$ref": "urn:cms-catalogue:common.v1#/$defs/categoryId" },
+          "name": { "$ref": "urn:cms-catalogue:common.v1#/$defs/shortText" },
+          "parent": {
+            "anyOf": [{ "type": "null" }, { "$ref": "urn:cms-catalogue:common.v1#/$defs/categoryId" }]
+          },
+          "order": { "type": "integer", "minimum": 0, "maximum": 100000 }
+        }
+      }
+    },
+    "attributeDefs": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label", "type"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+          "label": { "$ref": "urn:cms-catalogue:common.v1#/$defs/shortText" },
+          "type": { "enum": ["text", "number", "bool"] },
+          "unit": { "type": "string", "minLength": 1, "maxLength": 12 },
+          "showOnCard": { "type": "boolean", "default": false }
+        }
+      }
+    }
+  }
+}

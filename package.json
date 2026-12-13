@@ -1,0 +1,39 @@
+{
+  "name": "cms-catalogue",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "node -e \"console.log('not implemented in this phase: test (replaced in Phase 1)')\"",
+    "test:unit": "node -e \"console.log('not implemented in this phase: test:unit (replaced in Phase 1)')\"",
+    "test:integration": "node -e \"console.log('not implemented in this phase: test:integration (replaced in Phase 1)')\"",
+    "test:browser": "node -e \"console.log('not implemented in this phase: test:browser (replaced in Phase 5; full browser suite in Phase 6)')\"",
+    "lint:source": "node -e \"console.log('not implemented in this phase: lint:source (replaced in Phase 1)')\"",
+    "lint:css": "node -e \"console.log('not implemented in this phase: lint:css (replaced in Phase 1)')\"",
+    "build": "node -e \"console.log('not implemented in this phase: build (replaced in Phase 5)')\"",
+    "vendor": "node -e \"console.log('not implemented in this phase: vendor (replaced in Phase 5)')\"",
+    "vendor:lib": "node -e \"console.log('not implemented in this phase: vendor:lib (replaced in Phase 1)')\"",
+    "serve": "node -e \"console.log('not implemented in this phase: serve (replaced in Phase 3)')\"",
+    "validate": "node -e \"console.log('not implemented in this phase: validate (replaced in Phase 1)')\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "minisearch": "7.2.0"
+  },
+  "devDependencies": {
+    "acorn": "8.19.0",
+    "ajv": "8.20.0",
+    "playwright": "1.66.0",
+    "sharp": "0.35.6"
+  }
+}
