@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "datasetVersion": 1,
+  "business": { "id": "sunrise-kirana" },
+  "lastSyncAt": "2026-12-10T22:41:07+05:30",
+  "publishedAt": "2026-12-10T22:45:00+05:30",
+  "images": { "base": "/img/", "ext": "webp", "widths": [160] },
+  "files": {
+    "taxonomy": { "path": "taxonomy.01234567.json" },
+    "catalog": { "path": "catalog.01234567.json", "count": 1 },
+    "stock": { "path": "stock.01234567.json", "count": 1 }
+  }
+}

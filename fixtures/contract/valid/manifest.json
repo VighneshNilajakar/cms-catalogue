@@ -1,0 +1,31 @@
+{
+  "business": {
+    "id": "sunrise-kirana"
+  },
+  "currency": "INR",
+  "datasetVersion": 1,
+  "files": {
+    "catalog": {
+      "count": 3,
+      "path": "catalog.19bd5a07.json"
+    },
+    "stock": {
+      "count": 3,
+      "path": "stock.28300bb4.json"
+    },
+    "taxonomy": {
+      "path": "taxonomy.09f3225f.json"
+    }
+  },
+  "images": {
+    "base": "/img/",
+    "ext": "webp",
+    "widths": [
+      160,
+      320
+    ]
+  },
+  "lastSyncAt": "2026-12-10T22:41:07+05:30",
+  "publishedAt": "2026-12-10T22:45:00+05:30",
+  "schemaVersion": 1
+}

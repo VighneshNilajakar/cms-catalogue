@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "products": [
+    { "id": "bad id!", "name": "Fixture product" }
+  ]
+}

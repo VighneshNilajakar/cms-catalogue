@@ -7,17 +7,17 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "node -e \"console.log('not implemented in this phase: test (replaced in Phase 1)')\"",
-    "test:unit": "node -e \"console.log('not implemented in this phase: test:unit (replaced in Phase 1)')\"",
-    "test:integration": "node -e \"console.log('not implemented in this phase: test:integration (replaced in Phase 1)')\"",
+    "test": "node --test tests/unit/ tests/integration/",
+    "test:unit": "node --test tests/unit/",
+    "test:integration": "node --test tests/integration/",
     "test:browser": "node -e \"console.log('not implemented in this phase: test:browser (replaced in Phase 5; full browser suite in Phase 6)')\"",
-    "lint:source": "node -e \"console.log('not implemented in this phase: lint:source (replaced in Phase 1)')\"",
-    "lint:css": "node -e \"console.log('not implemented in this phase: lint:css (replaced in Phase 1)')\"",
+    "lint:source": "node tools/lint-source.mjs",
+    "lint:css": "node tools/lint-css.mjs",
     "build": "node -e \"console.log('not implemented in this phase: build (replaced in Phase 5)')\"",
     "vendor": "node -e \"console.log('not implemented in this phase: vendor (replaced in Phase 5)')\"",
-    "vendor:lib": "node -e \"console.log('not implemented in this phase: vendor:lib (replaced in Phase 1)')\"",
+    "vendor:lib": "node tools/vendor-lib.mjs",
     "serve": "node -e \"console.log('not implemented in this phase: serve (replaced in Phase 3)')\"",
-    "validate": "node -e \"console.log('not implemented in this phase: validate (replaced in Phase 1)')\""
+    "validate": "node tools/validate.mjs"
   },
   "keywords": [],
   "author": "",

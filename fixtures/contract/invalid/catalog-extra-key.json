@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "products": [
+    { "id": "p_0001", "name": "Fixture product", "bogus": true }
+  ]
+}

@@ -1,0 +1,14 @@
+/* Fixture comment with a fake bad selector: body { color: pink; } */
+.cms-root { color: #111111; }
+.cms-root .cms-card { display: grid; gap: 8px; }
+.cms-root .x { color: red; }
+.cms-root > .cms-row:focus { outline: 2px solid #000000; }
+.cms-card, .cms-root .cms-title { font-weight: bold; }
+html.cms-modal-open { overflow: hidden; }
+@keyframes cms-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (min-width: 600px) {
+  .cms-root .cms-card { display: grid; gap: 12px; }
+}
+@supports (display: grid) {
+  .cms-root .cms-grid { display: grid; }
+}
