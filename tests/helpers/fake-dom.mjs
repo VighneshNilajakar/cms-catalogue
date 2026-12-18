@@ -144,6 +144,9 @@ export class FakeNode {
   click() {
     this.dispatchEvent({ type: "click", target: this, preventDefault() {} });
   }
+  focus() {
+    if (this.ownerDocument) this.ownerDocument.activeElement = this;
+  }
   matches(selector) {
     if (selector.startsWith(".")) return this.classList.contains(selector.slice(1));
     if (selector.startsWith("#")) return this.getAttribute("id") === selector.slice(1);

@@ -17,6 +17,7 @@ export function createShell() {
 
   const summary = el("div", "cms-summary");
   summary.setAttribute("aria-live", "polite");
+  summary.setAttribute("tabindex", "-1");
 
   const notice = el("div", "cms-notice");
   notice.setAttribute("role", "status");

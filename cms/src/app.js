@@ -28,6 +28,7 @@ import { RETRYABLE_CODES, renderErrorPanel } from "./ui/errors.js";
 import { createShell } from "./ui/shell.js";
 import { createControls, toggleAvailability } from "./ui/controls.js";
 import { createCards, createShowMore } from "./ui/cards.js";
+import { createDialog } from "./ui/dialog.js";
 import { clearChildren, el, listen, setHidden } from "./ui/dom.js";
 
 export { showFatalPanel } from "./ui/errors.js";
@@ -143,9 +144,39 @@ export function createInstance(container, deps) {
     dispatch(container, "cms:error", detail);
   }
 
-  // ---- dialog seam (step 4.5 replaces the no-op) ----
-  function openProduct() {
-    return false;
+  // ---- dialog (ui/dialog.js) ----
+  function openProduct(product, triggerEl) {
+    if (!product || instance.destroyed) return false;
+    const view = ensureShell();
+    if (!view.dialog) return false;
+    instance.ui.product = product.id;
+    return view.dialog.open(product, triggerEl);
+  }
+
+  function createDialogForView(shell) {
+    return createDialog({
+      t: instance.strings,
+      listeners: ctl.listeners,
+      uiSection: instance.sections.ui,
+      lockPageScroll: instance.sections.behaviour.lockPageScroll,
+      host: shell.dialogHost,
+      getView: () => {
+        const snapshot = instance.snapshot;
+        if (!snapshot) return {};
+        return {
+          imagesCfg: snapshot.images,
+          currency: snapshot.manifest.currency,
+          locale: instance.sections.ui.locale,
+          timezone: instance.sections.ui.timezone,
+          freshness: snapshot.freshness,
+          declaredKeys: new Set(snapshot.taxonomy.attributeDefs.map((def) => def.key)),
+        };
+      },
+      getFallbackFocus: () => (ctl.view && ctl.view.shell ? ctl.view.shell.summary : null),
+      onClose: () => {
+        instance.ui.product = null;
+      },
+    });
   }
 
   function locationParts() {
@@ -192,6 +223,13 @@ export function createInstance(container, deps) {
     if (ctl.view && ctl.view.controls) {
       try {
         ctl.view.controls.destroy();
+      } catch {
+        // Ignored.
+      }
+    }
+    if (ctl.view && ctl.view.dialog) {
+      try {
+        ctl.view.dialog.destroy();
       } catch {
         // Ignored.
       }
@@ -261,7 +299,8 @@ export function createInstance(container, deps) {
     });
     shell.moreSlot.appendChild(showMore.element);
 
-    ctl.view = { shell, controls, updateBar, notice, showMore, cards: null };
+    const dialog = createDialogForView(shell);
+    ctl.view = { shell, controls, updateBar, notice, showMore, cards: null, dialog };
     return ctl.view;
   }
 
@@ -699,6 +738,12 @@ export function createInstance(container, deps) {
     instance.status = "ready";
     instance.ui.pages = 1;
     ctl.lastCheckMs = nowFn();
+    if (instance.ui.product && !built.snapshot.dataset.get(instance.ui.product)) {
+      if (ctl.view && ctl.view.dialog && ctl.view.dialog.isOpen()) {
+        ctl.view.dialog.close("programmatic");
+      }
+      instance.ui.product = null;
+    }
     try {
       if (ctl.view && ctl.view.cards) ctl.view.cards.clearCache();
       bindCardsForSnapshot();
