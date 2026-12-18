@@ -19,7 +19,7 @@ import {
 import { buildDataset } from "./core/dataset.js";
 import { buildIndex } from "./core/search.js";
 import { runQuery } from "./core/query.js";
-import { buildUrl } from "./core/state.js";
+import { buildUrl, historyAction, parseUrlState } from "./core/state.js";
 import { getFreshness, parseTimestamp } from "./core/freshness.js";
 import { validateImagesBase } from "./core/images.js";
 import { BUILTIN_FALLBACK, createStrings } from "./core/i18n.js";
@@ -114,6 +114,7 @@ export function createInstance(container, deps) {
     view: null,
     appliedThemeKeys: [],
     lastResult: null,
+    suppressHistory: false,
   };
 
   const fallbackFragment = documentRef.createDocumentFragment();
@@ -146,10 +147,15 @@ export function createInstance(container, deps) {
 
   // ---- dialog (ui/dialog.js) ----
   function openProduct(product, triggerEl) {
-    if (!product || instance.destroyed) return false;
+    if (!product || instance.destroyed || !instance.snapshot) return false;
     const view = ensureShell();
     if (!view.dialog) return false;
+    const prev = { ...instance.ui };
+    if (instance.ui.product === product.id && view.dialog.isOpen()) return true;
     instance.ui.product = product.id;
+    if (!ctl.suppressHistory) {
+      syncUrl(instance.ui, historyAction(prev, instance.ui));
+    }
     return view.dialog.open(product, triggerEl);
   }
 
@@ -174,7 +180,12 @@ export function createInstance(container, deps) {
       },
       getFallbackFocus: () => (ctl.view && ctl.view.shell ? ctl.view.shell.summary : null),
       onClose: () => {
+        if (instance.ui.product === null) return;
+        const prev = { ...instance.ui };
         instance.ui.product = null;
+        if (!ctl.suppressHistory) {
+          syncUrl(instance.ui, historyAction(prev, instance.ui));
+        }
       },
     });
   }
@@ -190,6 +201,172 @@ export function createInstance(container, deps) {
 
   function hrefFor(productId) {
     return buildUrl(locationParts(), { ...instance.ui, product: productId });
+  }
+
+  function historyObj() {
+    try {
+      return globalThis.history ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  function readHistoryState() {
+    try {
+      const h = historyObj();
+      return h ? h.state : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function currentUrlString() {
+    const p = locationParts();
+    return `${p.pathname}${p.search}${p.hash}`;
+  }
+
+  function removeProductParamFromUrl() {
+    const p = locationParts();
+    const raw = p.search.startsWith("?") ? p.search.slice(1) : p.search;
+    if (raw === "") return null;
+    const kept = [];
+    let removed = false;
+    for (const segment of raw.split("&")) {
+      if (segment === "") continue;
+      const eq = segment.indexOf("=");
+      const nameRaw = eq === -1 ? segment : segment.slice(0, eq);
+      let name = nameRaw;
+      try {
+        name = decodeURIComponent(nameRaw.replace(/\+/g, " "));
+      } catch {
+        name = nameRaw.replace(/\+/g, " ");
+      }
+      if (name === "cms-product") {
+        removed = true;
+        continue;
+      }
+      kept.push(segment);
+    }
+    if (!removed) return null;
+    return `${p.pathname}${kept.length > 0 ? `?${kept.join("&")}` : ""}${p.hash}`;
+  }
+
+  function syncUrl(nextState, action) {
+    if (action === "none" || instance.destroyed) return false;
+    const h = historyObj();
+    if (!h || typeof h.replaceState !== "function" || typeof h.pushState !== "function") {
+      return false;
+    }
+    let url;
+    try {
+      url = buildUrl(locationParts(), nextState);
+    } catch {
+      return false;
+    }
+    if (url === currentUrlString()) return false;
+    try {
+      const state = readHistoryState();
+      if (action === "push") h.pushState(state, "", url);
+      else h.replaceState(state, "", url);
+      return true;
+    } catch {
+      // Rejected history call is ignored; in-memory state stays correct.
+      return false;
+    }
+  }
+
+  function knownIds() {
+    const snapshot = instance.snapshot;
+    if (!snapshot) return { categoryIds: null, productIds: null };
+    const categoryIds = new Set(snapshot.dataset.categories.byId.keys());
+    categoryIds.add(OTHER_CATEGORY_ID);
+    const productIds = new Set(snapshot.dataset.eligible.map((product) => product.id));
+    return { categoryIds, productIds };
+  }
+
+  function sameAvailability(a, b) {
+    const norm = (value) => {
+      if (value === null || value === undefined) return null;
+      const set = value instanceof Set ? value : new Set(Array.isArray(value) ? value : []);
+      const all = ["in", "low", "avail"].every((s) => set.has(s));
+      return all || set.size === 0 ? null : set;
+    };
+    const left = norm(a);
+    const right = norm(b);
+    if (left === null || right === null) return left === right;
+    if (left.size !== right.size) return false;
+    for (const item of left) if (!right.has(item)) return false;
+    return true;
+  }
+
+  function normalizeLocationUrl() {
+    const p = locationParts();
+    const parsed = parseUrlState(p.search, knownIds());
+    const url = buildUrl(p, parsed);
+    return { parsed, url, current: currentUrlString() };
+  }
+
+  function applyUrlState(source) {
+    if (instance.destroyed || !instance.snapshot) return;
+    const { parsed, url, current } = normalizeLocationUrl();
+    if (url !== current) {
+      // Normalisation / ineligible product removal: replaceState only, state unchanged.
+      syncUrl(parsed, "replace");
+    }
+
+    const prev = { ...instance.ui };
+    const next = {
+      q: parsed.q,
+      cat: parsed.cat,
+      av: parsed.av,
+      sort: parsed.sort,
+      product: parsed.product,
+      pages: 1,
+    };
+    const productChanged = (prev.product ?? null) !== (next.product ?? null);
+    const listChanged =
+      prev.q !== next.q ||
+      prev.cat !== next.cat ||
+      !sameAvailability(prev.av, next.av) ||
+      prev.sort !== next.sort;
+
+    instance.ui = next;
+
+    if (productChanged) {
+      const view = ctl.view;
+      if (next.product === null) {
+        if (view && view.dialog && view.dialog.isOpen()) {
+          ctl.suppressHistory = true;
+          try {
+            view.dialog.close("programmatic");
+          } finally {
+            ctl.suppressHistory = false;
+          }
+        }
+      } else {
+        const product = instance.snapshot.dataset.get(next.product);
+        if (product && view && view.dialog) {
+          ctl.suppressHistory = true;
+          try {
+            view.dialog.open(product, null);
+          } finally {
+            ctl.suppressHistory = false;
+          }
+        } else if (!product) {
+          // Should not happen because knownIds filtered, but keep safe.
+          instance.ui.product = null;
+        }
+      }
+    }
+
+    if (listChanged || source === "mount") {
+      try {
+        ctl.lastResult = runCurrentQuery();
+        renderResults(ctl.lastResult);
+      } catch {
+        // Query/render failures are contained.
+      }
+    }
   }
 
   // ---- rendering ----
@@ -432,19 +609,20 @@ export function createInstance(container, deps) {
     });
   }
 
-  function applyUiState(patch) {
+  function applyUiState(patch, options) {
     if (instance.destroyed || !instance.snapshot) return;
-    const next = { ...instance.ui, ...(isObject(patch) ? patch : {}) };
-    if (
-      "q" in patch ||
-      "cat" in patch ||
-      "av" in patch ||
-      "sort" in patch ||
-      "product" in patch
-    ) {
+    const prev = { ...instance.ui };
+    const source = isObject(patch) ? patch : {};
+    const next = { ...prev, ...source };
+    if ("q" in source || "cat" in source || "av" in source || "sort" in source) {
       next.pages = 1;
     }
+    const action = historyAction(prev, next);
     instance.ui = next;
+    const historyMode = isObject(options) ? options.history : "auto";
+    if (historyMode !== "none" && !ctl.suppressHistory) {
+      syncUrl(next, action);
+    }
     try {
       ctl.lastResult = runCurrentQuery();
       renderResults(ctl.lastResult);
@@ -691,11 +869,12 @@ export function createInstance(container, deps) {
     if (instance.destroyed) return { ok: false, error: { code: "ABORT" } };
     instance.snapshot = built.snapshot;
     instance.status = "ready";
-    instance.ui.pages = 1;
+    instance.ui = { q: "", cat: null, av: null, sort: null, product: null, pages: 1 };
     ctl.lastCheckMs = nowFn();
     try {
       bindCardsForSnapshot();
       renderReadyAfterSwap();
+      applyUrlState("mount");
     } catch (error) {
       return fatal("E_RENDER", "render", {
         code: "E_RENDER",
@@ -739,10 +918,17 @@ export function createInstance(container, deps) {
     instance.ui.pages = 1;
     ctl.lastCheckMs = nowFn();
     if (instance.ui.product && !built.snapshot.dataset.get(instance.ui.product)) {
-      if (ctl.view && ctl.view.dialog && ctl.view.dialog.isOpen()) {
-        ctl.view.dialog.close("programmatic");
-      }
+      const prev = { ...instance.ui };
       instance.ui.product = null;
+      if (ctl.view && ctl.view.dialog && ctl.view.dialog.isOpen()) {
+        ctl.suppressHistory = true;
+        try {
+          ctl.view.dialog.close("programmatic");
+        } finally {
+          ctl.suppressHistory = false;
+        }
+      }
+      syncUrl({ ...prev, product: null }, historyAction(prev, { ...prev, product: null }));
     }
     try {
       if (ctl.view && ctl.view.cards) ctl.view.cards.clearCache();
@@ -798,6 +984,15 @@ export function createInstance(container, deps) {
       if (documentRef.visibilityState === "visible") void checkForUpdates();
     } catch {
       // Ignored.
+    }
+  }
+
+  function onPopState() {
+    if (instance.destroyed || !instance.snapshot) return;
+    try {
+      applyUrlState("popstate");
+    } catch {
+      // popstate handling is defensive.
     }
   }
 
@@ -869,6 +1064,18 @@ export function createInstance(container, deps) {
 
   function destroyImpl() {
     if (instance.destroyed) return;
+    // 12.7 / 5.2: never history.back(); remove only cms-product if present.
+    try {
+      const url = removeProductParamFromUrl();
+      if (url !== null) {
+        const h = historyObj();
+        if (h && typeof h.replaceState === "function") {
+          h.replaceState(readHistoryState(), "", url);
+        }
+      }
+    } catch {
+      // Rejected history call is ignored.
+    }
     instance.destroyed = true;
     instance.status = "destroyed";
     try {
@@ -914,6 +1121,13 @@ export function createInstance(container, deps) {
   }
 
   on(documentRef, "visibilitychange", onVisibilityChange);
+  try {
+    if (globalThis.addEventListener) {
+      on(globalThis, "popstate", onPopState);
+    }
+  } catch {
+    // popstate is optional in non-browser contexts.
+  }
   const freshnessTimer = setInterval(onFreshnessTimer, FRESHNESS_RECHECK_MS);
   ctl.timers.push(freshnessTimer);
 
