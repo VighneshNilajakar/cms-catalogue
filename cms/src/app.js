@@ -48,18 +48,34 @@ function dispatch(container, name, detail) {
   }
 }
 
-// Aggregated diagnostics (7.8): one console.warn per (code, where) group.
+// Aggregated diagnostics (7.8): one console.warn per (code, location) group with a count and
+// up to 3 sample ids. Record-level locations (ids, array indices) never create separate groups,
+// so 10,000 products cannot produce 10,000 lines.
+const DIAGNOSTIC_SAMPLES = 3;
+
+export function aggregateDiagnostics(issues) {
+  const groups = new Map();
+  for (const item of Array.isArray(issues) ? issues : []) {
+    const code = String(item.code ?? item.guard ?? "issue");
+    const isRecordLevel = item.code !== undefined && item.guard === undefined;
+    const location = isRecordLevel ? "" : String(item.path ?? item.where ?? "").replace(/\[\d+\]/g, "[]");
+    const key = `${code}${location === "" ? "" : `|${location}`}`;
+    const group = groups.get(key) ?? { key, count: 0, samples: [] };
+    group.count += 1;
+    const sample = String(item.where ?? item.path ?? "");
+    if (sample !== "" && group.samples.length < DIAGNOSTIC_SAMPLES && !group.samples.includes(sample)) {
+      group.samples.push(sample);
+    }
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
 function logDiagnostics(issues) {
   try {
-    const groups = new Map();
-    for (const item of Array.isArray(issues) ? issues : []) {
-      const key = `${item.code ?? item.guard ?? "issue"}|${item.where ?? item.path ?? ""}|${item.message ?? ""}`;
-      const group = groups.get(key) ?? { key, count: 0 };
-      group.count += 1;
-      groups.set(key, group);
-    }
-    for (const group of groups.values()) {
-      console.warn(`cms diagnostic ${group.key} x${group.count}`);
+    for (const group of aggregateDiagnostics(issues)) {
+      const sample = group.samples.length > 0 ? ` e.g. ${group.samples.join(", ")}` : "";
+      console.warn(`cms diagnostic ${group.key} x${group.count}${sample}`);
     }
   } catch {
     // Diagnostics never break loading.

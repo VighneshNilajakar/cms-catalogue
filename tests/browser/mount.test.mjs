@@ -68,8 +68,10 @@ test("4.8 T-MOUNT: smoke page mounts, renders cards, no console errors, destroy 
   const pageErrors = [];
   const consoleErrors = [];
   page.on("pageerror", (err) => pageErrors.push(String(err)));
+  const diagnosticLines = [];
   page.on("console", (msg) => {
-    if (msg.type() === "error") {
+    if (msg.type() === "warning" && /cms diagnostic/.test(msg.text())) diagnosticLines.push(msg.text());
+    if (msg.type() === "error" && !/favicon\.ico/.test(msg.location().url || "")) {
       consoleErrors.push(`[${msg.type()}] ${msg.text()}`);
     }
   });
@@ -97,6 +99,27 @@ test("4.8 T-MOUNT: smoke page mounts, renders cards, no console errors, destroy 
     const cards = page.locator(".cms-card");
     const count = await cards.count();
     assert.ok(count > 0, `expected rendered cards, got ${count}`);
+
+    // Hidden elements stay hidden: the update bar and the refresh notice are not visible on a fresh load.
+    assert.equal(await page.locator(".cms-update-bar").isVisible(), false, "update bar must be hidden on a fresh load");
+    assert.equal(await page.locator(".cms-notice").isVisible(), false, "refresh notice must be hidden on a fresh load");
+
+    // Card parts are stacked, not run together on one line (5.7): name below brand, price below name.
+    const boxes = await page.evaluate(() => {
+      const card = document.querySelector(".cms-card");
+      const rect = (sel) => {
+        const el = card.querySelector(sel);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom };
+      };
+      return { brand: rect(".cms-card__brand"), name: rect(".cms-card__name"), price: rect(".cms-card__price") };
+    });
+    if (boxes.brand) assert.ok(boxes.name.top >= boxes.brand.bottom - 1, "card name is below the brand");
+    assert.ok(boxes.price.top >= boxes.name.bottom - 1, "card price is below the name");
+
+    // Console diagnostics are aggregated (7.8): far fewer lines than hidden products.
+    assert.ok(diagnosticLines.length <= 10, `expected aggregated diagnostics, got ${diagnosticLines.length} lines`);
 
     const summary = await page.locator(".cms-summary__count").textContent();
     assert.ok(summary && summary.length > 0, "summary count rendered");

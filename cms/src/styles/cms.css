@@ -401,3 +401,114 @@
 html.cms-modal-open {
   overflow: hidden;
 }
+
+/* ---- Alignment with the DOM that ui/*.js renders (Phase 4 fix) ----
+   Class names below are the ones produced by cards.js, controls.js and banner.js.
+   Browser baseline B1: no flex gap, no aspect-ratio. */
+
+/* The hidden attribute must always win over the display rules above (update bar, notice). */
+.cms-root [hidden] {
+  display: none !important;
+}
+
+@media (min-width: 640px) {
+  .cms-root .cms-controls {
+    grid-template-columns: 2fr 1fr 1fr;
+    align-items: start;
+  }
+  .cms-root .cms-chips {
+    grid-column: 1 / -1;
+    order: 5;
+  }
+}
+
+.cms-root .cms-search-label,
+.cms-root .cms-category-label,
+.cms-root .cms-sort-label {
+  display: block;
+  min-width: 0;
+}
+
+.cms-root .cms-search__label,
+.cms-root .cms-category__label,
+.cms-root .cms-sort__label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--cms-muted);
+}
+
+.cms-root .cms-chips {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.cms-root .cms-chips .cms-chip {
+  margin: 0 8px 8px 0;
+}
+
+.cms-root .cms-chip:not([aria-pressed="true"]) {
+  background: var(--cms-bg);
+  color: var(--cms-muted);
+}
+
+.cms-root .cms-more {
+  margin: var(--cms-gap) 0;
+  text-align: center;
+}
+
+.cms-root .cms-more__button {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--cms-primary);
+  border-radius: var(--cms-radius);
+  background: var(--cms-primary);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+/* Cards: stack brand, name, attributes, price and badge (5.7). */
+.cms-root .cms-card__img {
+  width: 100%;
+  margin-bottom: 4px;
+  overflow: hidden;
+  border-radius: calc(var(--cms-radius) - 2px);
+}
+
+.cms-root .cms-card__img img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cms-root .cms-card__brand,
+.cms-root .cms-card__name,
+.cms-root .cms-card__attrs,
+.cms-root .cms-card__desc,
+.cms-root .cms-card__price {
+  display: block;
+  margin-top: 4px;
+}
+
+.cms-root .cms-card__brand {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--cms-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cms-root .cms-card__name {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cms-root .cms-card__attrs {
+  font-size: 0.875rem;
+  color: var(--cms-muted);
+}
