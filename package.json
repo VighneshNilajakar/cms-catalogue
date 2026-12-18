@@ -16,7 +16,7 @@
     "build": "node -e \"console.log('not implemented in this phase: build (replaced in Phase 5)')\"",
     "vendor": "node -e \"console.log('not implemented in this phase: vendor (replaced in Phase 5)')\"",
     "vendor:lib": "node tools/vendor-lib.mjs",
-    "serve": "node -e \"console.log('not implemented in this phase: serve (replaced in Phase 3)')\"",
+    "serve": "node tools/serve.mjs",
     "validate": "node tools/validate.mjs"
   },
   "keywords": [],
