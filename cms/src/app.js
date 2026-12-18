@@ -1,11 +1,13 @@
 // Instance lifecycle and orchestration (Architecture.md 2.3, 5.2, 5.10,
 // 7.1, 7.7). Owns one instance: the nine gated loading stages, the atomic
-// snapshot swap, events, refresh() and destroy(). UI rendering beyond the
-// loading/freshness/error shells lives in ui/* (step 4.4 replaces the list
-// rendering here); URL/history wiring is step 4.6 (this module touches no
-// URL and no History API yet).
+// snapshot swap, events, refresh() and destroy(). Rendering is delegated
+// to ui/*; the dialog (step 4.5) and URL/history wiring (step 4.6) plug
+// into openProduct/applyUiState below.
 
-import { ERROR_CODES, SCHEMA_VERSIONS_SUPPORTED } from "./core/contract.js";
+import {
+  OTHER_CATEGORY_ID,
+  SCHEMA_VERSIONS_SUPPORTED,
+} from "./core/contract.js";
 import { loadConfigSections } from "./core/config.js";
 import { createLoader } from "./core/loader.js";
 import {
@@ -16,30 +18,25 @@ import {
 } from "./core/guards.js";
 import { buildDataset } from "./core/dataset.js";
 import { buildIndex } from "./core/search.js";
-import { getFreshness, parseTimestamp, formatTimestamp } from "./core/freshness.js";
+import { runQuery } from "./core/query.js";
+import { buildUrl } from "./core/state.js";
+import { getFreshness, parseTimestamp } from "./core/freshness.js";
 import { validateImagesBase } from "./core/images.js";
 import { BUILTIN_FALLBACK, createStrings } from "./core/i18n.js";
+import { createLoading, createNotice, createUpdateBar, renderFreshness } from "./ui/banner.js";
+import { RETRYABLE_CODES, renderErrorPanel } from "./ui/errors.js";
+import { createShell } from "./ui/shell.js";
+import { createControls, toggleAvailability } from "./ui/controls.js";
+import { createCards, createShowMore } from "./ui/cards.js";
+import { clearChildren, el, listen, setHidden } from "./ui/dom.js";
+
+export { showFatalPanel } from "./ui/errors.js";
 
 const FRESHNESS_RECHECK_MS = 15 * 60 * 1000;
 const LOADING_SLOW_MS = 5000;
 
 function isObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function doc() {
-  return globalThis.document;
-}
-
-function makeEl(tag, className, text) {
-  const element = doc().createElement(tag);
-  if (className) element.setAttribute("class", className);
-  if (text !== undefined && text !== null) element.textContent = String(text);
-  return element;
-}
-
-function clearChildren(node) {
-  while (node && node.firstChild) node.removeChild(node.firstChild);
 }
 
 function dispatch(container, name, detail) {
@@ -56,10 +53,8 @@ function logDiagnostics(issues) {
     const groups = new Map();
     for (const item of Array.isArray(issues) ? issues : []) {
       const key = `${item.code ?? item.guard ?? "issue"}|${item.where ?? item.path ?? ""}|${item.message ?? ""}`;
-      const group = groups.get(key) ?? { key, count: 0, samples: [] };
+      const group = groups.get(key) ?? { key, count: 0 };
       group.count += 1;
-      const id = item.id ?? item.where;
-      if (typeof id === "string" && group.samples.length < 3) group.samples.push(id);
       groups.set(key, group);
     }
     for (const group of groups.values()) {
@@ -70,94 +65,11 @@ function logDiagnostics(issues) {
   }
 }
 
-const ERROR_MESSAGE_KEY = {
-  E_BROWSER_UNSUPPORTED: "errorBrowser",
-  E_MULTIPLE_INSTANCES: "errorMultiple",
-  E_CONFIG_FETCH: "errorLoad",
-  E_MANIFEST_FETCH: "errorLoad",
-  E_TAXONOMY_FETCH: "errorLoad",
-  E_CATALOG_FETCH: "errorLoad",
-  E_STOCK_FETCH: "errorLoad",
-  E_CONFIG_INVALID: "errorGeneric",
-  E_MANIFEST_INVALID: "errorGeneric",
-  E_TAXONOMY_INVALID: "errorGeneric",
-  E_CATALOG_INVALID: "errorGeneric",
-  E_STOCK_INVALID: "errorGeneric",
-  E_INDEX: "errorGeneric",
-  E_RENDER: "errorRender",
-  E_SCHEMA_UNSUPPORTED: "errorSchema",
-};
-
-// Exact section 13 messages, used when the loaded strings do not hold the key.
-const ERROR_LITERAL = {
-  E_BROWSER_UNSUPPORTED: "This catalogue needs a newer browser.",
-  E_MULTIPLE_INSTANCES: "This catalogue is already shown on this page.",
-  E_CONFIG_FETCH: "The catalogue could not be loaded. Please check your connection and try again.",
-  E_MANIFEST_FETCH: "The catalogue could not be loaded. Please check your connection and try again.",
-  E_TAXONOMY_FETCH: "The catalogue could not be loaded. Please check your connection and try again.",
-  E_CATALOG_FETCH: "The catalogue could not be loaded. Please check your connection and try again.",
-  E_STOCK_FETCH: "The catalogue could not be loaded. Please check your connection and try again.",
-  E_CONFIG_INVALID: "The catalogue could not be loaded.",
-  E_MANIFEST_INVALID: "The catalogue could not be loaded.",
-  E_TAXONOMY_INVALID: "The catalogue could not be loaded.",
-  E_CATALOG_INVALID: "The catalogue could not be loaded.",
-  E_STOCK_INVALID: "The catalogue could not be loaded.",
-  E_INDEX: "The catalogue could not be loaded.",
-  E_RENDER: "Something went wrong while showing the catalogue.",
-  E_SCHEMA_UNSUPPORTED: "This catalogue needs an updated version of the page.",
-};
-
-const RETRYABLE = new Set([
-  "E_CONFIG_FETCH",
-  "E_MANIFEST_FETCH",
-  "E_TAXONOMY_FETCH",
-  "E_CATALOG_FETCH",
-  "E_STOCK_FETCH",
-  "E_MANIFEST_INVALID",
-  "E_TAXONOMY_INVALID",
-  "E_CATALOG_INVALID",
-  "E_STOCK_INVALID",
-  "E_INDEX",
-  "E_RENDER",
-]);
-
 const FILE_KINDS = [
   ["taxonomy", "E_TAXONOMY_FETCH", "E_TAXONOMY_INVALID", "taxonomy"],
   ["catalog", "E_CATALOG_FETCH", "E_CATALOG_INVALID", "catalogue"],
   ["stock", "E_STOCK_FETCH", "E_STOCK_INVALID", "stock"],
 ];
-
-// A fatal panel for the entry module (feature check, multiple instances):
-// moves the container's fallback children aside and shows the message.
-// Returns a restore function. Used by cms.js before an instance exists.
-export function showFatalPanel(container, code, message) {
-  const documentRef = doc();
-  const fragment = documentRef.createDocumentFragment();
-  while (container.firstChild) fragment.appendChild(container.firstChild);
-  clearChildren(container);
-  const panel = makeEl("div", "cms-error");
-  panel.setAttribute("role", "alert");
-  panel.appendChild(makeEl("p", "cms-error__message", message));
-  container.appendChild(panel);
-  dispatch(container, "cms:error", {
-    code,
-    severity: "fatal",
-    phase: code === ERROR_CODES.MULTIPLE_INSTANCES ? "mount" : "feature check",
-    message,
-    recoverable: false,
-  });
-  let restored = false;
-  return function restoreFallback() {
-    if (restored) return;
-    restored = true;
-    clearChildren(container);
-    while (fragment.firstChild) container.appendChild(fragment.firstChild);
-  };
-}
-
-export function builtinMessage(key) {
-  return createStrings({}, BUILTIN_FALLBACK)(key);
-}
 
 function categoryTextFor(dataset, product) {
   const own = dataset.categoryName(product.categoryId);
@@ -167,7 +79,7 @@ function categoryTextFor(dataset, product) {
 
 export function createInstance(container, deps) {
   const options = isObject(deps) ? deps : {};
-  const documentRef = doc();
+  const documentRef = globalThis.document;
   const nowFn = typeof options.nowFn === "function" ? options.nowFn : () => Date.now();
   const fetchFn =
     typeof options.fetchFn === "function"
@@ -186,7 +98,7 @@ export function createInstance(container, deps) {
     sections: null,
     strings: createStrings({}, BUILTIN_FALLBACK),
     snapshot: null,
-    ui: { pages: 1 },
+    ui: { q: "", cat: null, av: null, sort: null, product: null, pages: 1 },
     version: typeof options.version === "string" ? options.version : "",
     destroyed: false,
   };
@@ -198,24 +110,23 @@ export function createInstance(container, deps) {
     lastCheckMs: 0,
     refreshing: null,
     initial: null,
-    els: {},
+    view: null,
     appliedThemeKeys: [],
+    lastResult: null,
   };
 
   const fallbackFragment = documentRef.createDocumentFragment();
   while (container.firstChild) fallbackFragment.appendChild(container.firstChild);
   clearChildren(container);
 
-  const appRoot = makeEl("div", "cms-app");
+  const appRoot = el("div", "cms-app");
   container.appendChild(appRoot);
-  ctl.els.root = appRoot;
 
   function on(target, type, handler) {
     try {
-      target.addEventListener(type, handler);
-      ctl.listeners.push({ target, type, handler });
+      listen(ctl.listeners, target, type, handler);
     } catch {
-      // Listener registration is best-effort at this stage.
+      // Listener registration is best-effort.
     }
   }
 
@@ -225,125 +136,289 @@ export function createInstance(container, deps) {
       severity,
       phase,
       message: cause && typeof cause.message === "string" ? cause.message : code,
-      recoverable: severity === "degraded" ? true : RETRYABLE.has(code),
+      recoverable: severity === "degraded" ? true : RETRYABLE_CODES.has(code),
     };
     if (cause && typeof cause.code === "string" && cause.code !== code) detail.cause = cause.code;
     if (file) detail.file = file;
     dispatch(container, "cms:error", detail);
   }
 
+  // ---- dialog seam (step 4.5 replaces the no-op) ----
+  function openProduct() {
+    return false;
+  }
+
+  function locationParts() {
+    const loc = globalThis.location ?? {};
+    return {
+      pathname: typeof loc.pathname === "string" ? loc.pathname : "/",
+      search: typeof loc.search === "string" ? loc.search : "",
+      hash: typeof loc.hash === "string" ? loc.hash : "",
+    };
+  }
+
+  function hrefFor(productId) {
+    return buildUrl(locationParts(), { ...instance.ui, product: productId });
+  }
+
+  // ---- rendering ----
+
   function renderLoading() {
+    teardownView();
     clearChildren(appRoot);
-    const loading = makeEl("div", "cms-loading", instance.strings("loading"));
-    loading.setAttribute("role", "status");
-    const slow = makeEl("p", "cms-loading__slow", instance.strings("loadingSlow"));
-    slow.setAttribute("hidden", "");
-    loading.appendChild(slow);
-    appRoot.appendChild(loading);
-    ctl.els.loading = loading;
-    ctl.els.loadingSlow = slow;
+    const loading = createLoading({ t: instance.strings });
+    appRoot.appendChild(loading.element);
+    ctl.view = { loading };
     const timer = setTimeout(() => {
-      if (!instance.destroyed && instance.status === "mounting" && slow) {
-        try {
-          slow.removeAttribute("hidden");
-        } catch {
-          // Ignored.
-        }
-      }
+      if (!instance.destroyed && instance.status === "mounting") loading.showSlow();
     }, LOADING_SLOW_MS);
     ctl.timers.push(timer);
   }
 
-  function renderErrorPanel(code) {
-    clearChildren(appRoot);
-    const panel = makeEl("div", "cms-error");
-    panel.setAttribute("role", "alert");
-    const messageKey = ERROR_MESSAGE_KEY[code] ?? "errorGeneric";
-    const localized = instance.strings(messageKey);
-    // With only BUILTIN_FALLBACK loaded, non-subset keys resolve to the key
-    // itself (5.4); the panel then uses the exact section 13 wording.
-    const message = localized !== messageKey ? localized : ERROR_LITERAL[code] ?? localized;
-    panel.appendChild(makeEl("p", "cms-error__message", message));
-    if (RETRYABLE.has(code)) {
-      const button = makeEl("button", "cms-error__retry", instance.strings("tryAgain"));
-      button.setAttribute("type", "button");
-      on(button, "click", () => {
+  function renderFatal(code) {
+    teardownView();
+    renderErrorPanel(appRoot, {
+      t: instance.strings,
+      code,
+      listeners: ctl.listeners,
+      onRetry: () => {
         void handle.refresh();
-      });
-      panel.appendChild(button);
-    }
-    appRoot.appendChild(panel);
-    ctl.els = { root: appRoot };
-  }
-
-  function freshnessText() {
-    const freshness = instance.snapshot ? instance.snapshot.freshness : null;
-    if (!freshness) return { banner: null, line: instance.strings("lastUpdatedUnknown") };
-    const stamp =
-      typeof freshness.lastSyncMs === "number" && freshness.lastSyncMs !== null
-        ? formatTimestamp(
-            freshness.lastSyncMs,
-            instance.sections.ui.locale,
-            instance.sections.ui.timezone,
-          )
-        : "";
-    const line =
-      stamp !== ""
-        ? instance.strings("lastUpdated", { timestamp: stamp })
-        : instance.strings("lastUpdatedUnknown");
-    const banner =
-      freshness.state === "stale" || freshness.state === "missing" || freshness.state === "invalid"
-        ? instance.strings("staleBanner")
-        : null;
-    return { banner, line };
-  }
-
-  function renderFreshnessInto(el) {
-    clearChildren(el);
-    const { banner, line } = freshnessText();
-    if (banner !== null) {
-      el.appendChild(makeEl("p", "cms-freshness__banner", banner));
-    }
-    el.appendChild(makeEl("p", "cms-freshness__line", line));
-  }
-
-  function renderReady() {
-    clearChildren(appRoot);
-    const freshnessEl = makeEl("div", "cms-freshness");
-    freshnessEl.setAttribute("role", "status");
-    renderFreshnessInto(freshnessEl);
-
-    const updateBar = makeEl("div", "cms-update-bar");
-    updateBar.setAttribute("hidden", "");
-    updateBar.appendChild(makeEl("span", "cms-update-bar__text", instance.strings("updateAvailable")));
-    const refreshButton = makeEl("button", "cms-update-bar__button", instance.strings("refresh"));
-    refreshButton.setAttribute("type", "button");
-    on(refreshButton, "click", () => {
-      void handle.refresh();
+      },
     });
-    updateBar.appendChild(refreshButton);
+    ctl.view = null;
+  }
 
-    const notice = makeEl("div", "cms-notice");
-    notice.setAttribute("role", "status");
-    notice.setAttribute("aria-live", "polite");
-    notice.setAttribute("hidden", "");
-    notice.appendChild(makeEl("p", "cms-notice__text", instance.strings("refreshFailed")));
-
-    const list = makeEl("ul", "cms-grid");
-    const snapshot = instance.snapshot;
-    const pageSize = instance.sections.catalogue.pageSize;
-    const visible = snapshot.dataset.eligible.slice(0, pageSize * instance.ui.pages);
-    for (const product of visible) {
-      const item = makeEl("li", "cms-card");
-      item.appendChild(makeEl("span", "cms-card__name", product.nameText));
-      list.appendChild(item);
+  function teardownView() {
+    if (ctl.view && ctl.view.controls) {
+      try {
+        ctl.view.controls.destroy();
+      } catch {
+        // Ignored.
+      }
     }
+    ctl.view = null;
+  }
 
-    appRoot.appendChild(freshnessEl);
-    appRoot.appendChild(updateBar);
-    appRoot.appendChild(notice);
-    appRoot.appendChild(list);
-    ctl.els = { root: appRoot, freshness: freshnessEl, updateBar, notice, list };
+  function makeCollator() {
+    try {
+      return new Intl.Collator(instance.sections.ui.locale, {
+        sensitivity: "base",
+        numeric: true,
+      });
+    } catch {
+      return new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+    }
+  }
+
+  function ensureShell() {
+    if (ctl.view && ctl.view.shell) return ctl.view;
+    teardownView();
+    clearChildren(appRoot);
+    const shell = createShell();
+    appRoot.appendChild(shell.element);
+
+    const updateBar = createUpdateBar({
+      t: instance.strings,
+      listeners: ctl.listeners,
+      onRefresh: () => {
+        void handle.refresh();
+      },
+    });
+    shell.element.insertBefore(updateBar.element, shell.updateBar);
+    shell.updateBar.remove();
+
+    const notice = createNotice({ t: instance.strings });
+    shell.element.insertBefore(notice.element, shell.notice);
+    shell.notice.remove();
+
+    const controls = createControls({
+      t: instance.strings,
+      listeners: ctl.listeners,
+      searchSection: instance.sections.search,
+      catalogueSection: instance.sections.catalogue,
+      onSearch: (value) => {
+        applyUiState({ q: String(value ?? "").trim().slice(0, 80) });
+      },
+      onCategory: (cat) => {
+        applyUiState({ cat });
+      },
+      onAvailability: (av) => {
+        applyUiState({ av });
+      },
+      onSort: (sort) => {
+        applyUiState({ sort });
+      },
+    });
+    shell.controlsSlot.appendChild(controls.element);
+
+    const showMore = createShowMore({
+      t: instance.strings,
+      listeners: ctl.listeners,
+      onShowMore: () => {
+        instance.ui.pages += 1;
+        renderResults(ctl.lastResult);
+      },
+    });
+    shell.moreSlot.appendChild(showMore.element);
+
+    ctl.view = { shell, controls, updateBar, notice, showMore, cards: null };
+    return ctl.view;
+  }
+
+  function bindCardsForSnapshot() {
+    const view = ensureShell();
+    view.cards = createCards({
+      t: instance.strings,
+      listeners: ctl.listeners,
+      uiSection: instance.sections.ui,
+      pageSize: instance.sections.catalogue.pageSize,
+      currency: instance.snapshot.manifest.currency,
+      locale: instance.sections.ui.locale,
+      hrefFor,
+      onOpen: (product, triggerEl) => {
+        openProduct(product, triggerEl);
+      },
+    });
+  }
+
+  function renderFreshnessNow() {
+    const view = ctl.view;
+    if (!view || !view.shell || !instance.snapshot) return;
+    renderFreshness(view.shell.freshness, {
+      t: instance.strings,
+      freshness: instance.snapshot.freshness,
+      locale: instance.sections.ui.locale,
+      timezone: instance.sections.ui.timezone,
+    });
+  }
+
+  function summaryCategoryName(cat) {
+    if (cat === OTHER_CATEGORY_ID) return instance.strings("categoryOther");
+    const name = instance.snapshot.dataset.categoryName(cat);
+    return name !== "" ? name : cat;
+  }
+
+  function renderSummary(result) {
+    const view = ctl.view;
+    const summaryEl = view.shell.summary;
+    clearChildren(summaryEl);
+    const t = instance.strings;
+    summaryEl.appendChild(
+      el("p", "cms-summary__count", t("resultCount", { n: result.total })),
+    );
+    if (instance.snapshot.dataset.eligible.length === 0) {
+      summaryEl.appendChild(el("p", "cms-summary__empty", t("emptyCatalogue")));
+      return;
+    }
+    if (result.total === 0) {
+      if (result.extras.matchesIgnoringCategory > 0 && instance.ui.cat !== null) {
+        summaryEl.appendChild(
+          el(
+            "p",
+            "cms-summary__hint",
+            t("noMatchesInCategory", {
+              category: summaryCategoryName(instance.ui.cat),
+              n: result.extras.matchesIgnoringCategory,
+            }),
+          ),
+        );
+        const button = el("button", "cms-summary__action", t("searchAll"));
+        button.setAttribute("type", "button");
+        listen(ctl.listeners, button, "click", () => {
+          applyUiState({ cat: null });
+        });
+        summaryEl.appendChild(button);
+      } else {
+        summaryEl.appendChild(el("p", "cms-summary__hint", t("noResults")));
+        const button = el("button", "cms-summary__action", t("clearFilters"));
+        button.setAttribute("type", "button");
+        listen(ctl.listeners, button, "click", () => {
+          applyUiState({ q: "", cat: null, av: null });
+        });
+        summaryEl.appendChild(button);
+      }
+    }
+  }
+
+  function renderResults(result) {
+    if (!result || !instance.snapshot || instance.destroyed) return;
+    const view = ensureShell();
+    if (!view.cards) bindCardsForSnapshot();
+    const eligibleCount = instance.snapshot.dataset.eligible.length;
+    setHidden(view.shell.controlsSlot, eligibleCount === 0);
+    setHidden(view.shell.moreSlot, eligibleCount === 0);
+    const orderById = new Map();
+    for (const category of instance.snapshot.taxonomy.categories) {
+      orderById.set(category.id, category.order);
+    }
+    try {
+      view.controls.sync({
+        q: instance.ui.q,
+        sort: instance.ui.sort,
+        av: instance.ui.av,
+        cat: instance.ui.cat,
+        defaultSort: instance.sections.catalogue.defaultSort,
+        dataset: instance.snapshot.dataset,
+        counts: result.counts,
+        statusesPresent: result.extras.statusesPresent,
+        catalogue: instance.sections.catalogue,
+        collator: makeCollator(),
+        orderById,
+        onToggle: (status) => {
+          applyUiState({ av: toggleAvailability(instance.ui.av, status) });
+        },
+      });
+    } catch {
+      // Controls rendering failure falls through to the list.
+    }
+    renderSummary(result);
+    try {
+      view.cards.renderInto(
+        view.shell.grid,
+        result.ordered,
+        instance.ui.pages,
+        instance.snapshot.images,
+      );
+      view.showMore.sync(view.cards.hasMore(result.ordered, instance.ui.pages));
+    } catch {
+      // A single card failure is contained inside createCards; a list
+      // failure here leaves the previous grid in place.
+    }
+  }
+
+  function runCurrentQuery() {
+    return runQuery(instance.snapshot, instance.ui, {
+      defaultSort: instance.sections.catalogue.defaultSort,
+      locale: instance.sections.ui.locale,
+    });
+  }
+
+  function applyUiState(patch) {
+    if (instance.destroyed || !instance.snapshot) return;
+    const next = { ...instance.ui, ...(isObject(patch) ? patch : {}) };
+    if (
+      "q" in patch ||
+      "cat" in patch ||
+      "av" in patch ||
+      "sort" in patch ||
+      "product" in patch
+    ) {
+      next.pages = 1;
+    }
+    instance.ui = next;
+    try {
+      ctl.lastResult = runCurrentQuery();
+      renderResults(ctl.lastResult);
+    } catch {
+      // Query/render failures are contained; state stays consistent.
+    }
+  }
+
+  function renderReadyAfterSwap() {
+    ensureShell();
+    renderFreshnessNow();
+    ctl.lastResult = runCurrentQuery();
+    renderResults(ctl.lastResult);
   }
 
   function applyTheme() {
@@ -376,13 +451,11 @@ export function createInstance(container, deps) {
     instance.status = "error";
     emitError(code, "fatal", phase, cause, file);
     try {
-      renderErrorPanel(code);
+      renderFatal(code);
     } catch {
-      // A render failure must not escape; the event already fired.
       try {
-        const messageEl = makeEl("p", "cms-error__message", instance.strings("errorRender"));
         clearChildren(appRoot);
-        appRoot.appendChild(messageEl);
+        appRoot.appendChild(el("p", "cms-error__message", "The catalogue could not be loaded."));
       } catch {
         // Nothing more can be shown.
       }
@@ -437,11 +510,7 @@ export function createInstance(container, deps) {
     if (stockGuard === null) {
       return { ok: false, code: "E_STOCK_INVALID", cause: { code: "E_STOCK_INVALID" } };
     }
-    logDiagnostics([
-      ...taxonomyGuard.issues,
-      ...catalogGuard.issues,
-      ...stockGuard.issues,
-    ]);
+    logDiagnostics([...taxonomyGuard.issues, ...catalogGuard.issues, ...stockGuard.issues]);
     const dataset = buildDataset({
       manifest: docs.manifest,
       taxonomy: taxonomyGuard.value,
@@ -493,17 +562,13 @@ export function createInstance(container, deps) {
       return { ok: false, code, cause: fetched.error };
     }
     const rawVersion = isObject(fetched.value) ? fetched.value.schemaVersion : undefined;
-    if (!SCHEMA_VERSIONS_SUPPORTED.includes(rawVersion)) {
-      // Distinguish unsupported (stage 4) from merely malformed (G-02) only
-      // when a schemaVersion is present at all.
-      if (Number.isInteger(rawVersion)) {
-        return {
-          ok: false,
-          code: "E_SCHEMA_UNSUPPORTED",
-          cause: { code: "E_SCHEMA_UNSUPPORTED" },
-          file: "manifest",
-        };
-      }
+    if (!SCHEMA_VERSIONS_SUPPORTED.includes(rawVersion) && Number.isInteger(rawVersion)) {
+      return {
+        ok: false,
+        code: "E_SCHEMA_UNSUPPORTED",
+        cause: { code: "E_SCHEMA_UNSUPPORTED" },
+        file: "manifest",
+      };
     }
     const guarded = guardManifest(fetched.value);
     if (guarded.value === null) {
@@ -554,8 +619,7 @@ export function createInstance(container, deps) {
     }
 
     if (!configResult.ok) {
-      const code =
-        configResult.error.code === "PARSE" ? "E_CONFIG_INVALID" : "E_CONFIG_FETCH";
+      const code = configResult.error.code === "PARSE" ? "E_CONFIG_INVALID" : "E_CONFIG_FETCH";
       return fatal(code, "config", configResult.error);
     }
     const loaded = loadConfigSections(configResult.value);
@@ -576,14 +640,13 @@ export function createInstance(container, deps) {
     }
     const built = await buildSnapshotFromManifest(manifestStage.manifest, loader);
     if (!built.ok) {
-      const phase =
-        built.code.startsWith("E_TAXONOMY") || built.code === "E_TAXONOMY_INVALID"
-          ? "taxonomy"
-          : built.code.startsWith("E_CATALOG")
-            ? "catalogue"
-            : built.code.startsWith("E_STOCK")
-              ? "stock"
-              : "search index";
+      const phase = built.code.startsWith("E_TAXONOMY")
+        ? "taxonomy"
+        : built.code.startsWith("E_CATALOG")
+          ? "catalogue"
+          : built.code.startsWith("E_STOCK")
+            ? "stock"
+            : "search index";
       return fatal(built.code, phase, built.cause);
     }
     if (instance.destroyed) return { ok: false, error: { code: "ABORT" } };
@@ -592,7 +655,8 @@ export function createInstance(container, deps) {
     instance.ui.pages = 1;
     ctl.lastCheckMs = nowFn();
     try {
-      renderReady();
+      bindCardsForSnapshot();
+      renderReadyAfterSwap();
     } catch (error) {
       return fatal("E_RENDER", "render", {
         code: "E_RENDER",
@@ -610,8 +674,7 @@ export function createInstance(container, deps) {
     if (!manifestStage.ok) return { ok: false, code: manifestStage.code, cause: manifestStage.cause };
     const current = instance.snapshot;
     if (manifestStage.manifest.datasetVersion === current.manifest.datasetVersion) {
-      // Manifest-only (or no-op) refresh: share dataset and index (7.7, 9.8).
-      const next = {
+      instance.snapshot = {
         ...current,
         manifest: manifestStage.manifest,
         images: validatedImages(manifestStage.manifest) ?? current.images,
@@ -621,19 +684,11 @@ export function createInstance(container, deps) {
           instance.sections.behaviour.staleAfterHours,
         ),
       };
-      instance.snapshot = next;
       instance.status = "ready";
       ctl.lastCheckMs = nowFn();
-      if (ctl.els.freshness) {
-        try {
-          renderFreshnessInto(ctl.els.freshness);
-        } catch {
-          // Fall through to a full render below if partial update fails.
-          renderReady();
-        }
-      } else {
-        renderReady();
-      }
+      // Manifest-only: freshness block only; the list is not re-rendered.
+      renderFreshnessNow();
+      if (ctl.view && ctl.view.updateBar) ctl.view.updateBar.hide();
       dispatch(container, "cms:ready", readyDetail("refresh"));
       return { ok: true };
     }
@@ -645,7 +700,9 @@ export function createInstance(container, deps) {
     instance.ui.pages = 1;
     ctl.lastCheckMs = nowFn();
     try {
-      renderReady();
+      if (ctl.view && ctl.view.cards) ctl.view.cards.clearCache();
+      bindCardsForSnapshot();
+      renderReadyAfterSwap();
     } catch (error) {
       return {
         ok: false,
@@ -653,6 +710,7 @@ export function createInstance(container, deps) {
         cause: { code: "E_RENDER", message: error && error.message ? error.message : "render failed" },
       };
     }
+    if (ctl.view && ctl.view.updateBar) ctl.view.updateBar.hide();
     dispatch(container, "cms:ready", readyDetail("refresh"));
     return { ok: true };
   }
@@ -683,23 +741,11 @@ export function createInstance(container, deps) {
             instance.sections.behaviour.staleAfterHours,
           ),
         };
-        if (ctl.els.freshness) {
-          try {
-            renderFreshnessInto(ctl.els.freshness);
-          } catch {
-            // Freshness display is best-effort here; the next render fixes it.
-          }
-        }
+        renderFreshnessNow();
       }
       return;
     }
-    if (ctl.els.updateBar) {
-      try {
-        ctl.els.updateBar.removeAttribute("hidden");
-      } catch {
-        // Best-effort.
-      }
-    }
+    if (ctl.view && ctl.view.updateBar) ctl.view.updateBar.show();
   }
 
   function onVisibilityChange() {
@@ -711,14 +757,7 @@ export function createInstance(container, deps) {
   }
 
   function onFreshnessTimer() {
-    if (
-      instance.destroyed ||
-      !instance.snapshot ||
-      instance.status !== "ready" ||
-      !ctl.els.freshness
-    ) {
-      return;
-    }
+    if (instance.destroyed || !instance.snapshot || instance.status !== "ready") return;
     instance.snapshot = {
       ...instance.snapshot,
       freshness: getFreshness(
@@ -727,11 +766,7 @@ export function createInstance(container, deps) {
         instance.sections.behaviour.staleAfterHours,
       ),
     };
-    try {
-      renderFreshnessInto(ctl.els.freshness);
-    } catch {
-      // Ignored.
-    }
+    renderFreshnessNow();
   }
 
   const handle = {
@@ -766,13 +801,7 @@ export function createInstance(container, deps) {
         const result = await runRefreshPipeline();
         if (instance.destroyed) return false;
         if (result.ok) {
-          if (ctl.els.notice) {
-            try {
-              ctl.els.notice.setAttribute("hidden", "");
-            } catch {
-              // Ignored.
-            }
-          }
+          if (ctl.view && ctl.view.notice) ctl.view.notice.hide();
           return true;
         }
         instance.status = "ready";
@@ -780,13 +809,7 @@ export function createInstance(container, deps) {
           code: result.code ?? "E_REFRESH_FAILED",
           message: result.cause && result.cause.message ? result.cause.message : "refresh failed",
         });
-        if (ctl.els.notice) {
-          try {
-            ctl.els.notice.removeAttribute("hidden");
-          } catch {
-            // Ignored.
-          }
-        }
+        if (ctl.view && ctl.view.notice) ctl.view.notice.show();
         return false;
       } catch {
         if (instance.snapshot && !instance.destroyed) instance.status = "ready";
@@ -817,9 +840,10 @@ export function createInstance(container, deps) {
       }
     }
     ctl.timers = [];
-    for (const { target, type, handler } of ctl.listeners) {
+    teardownView();
+    for (const entry of ctl.listeners) {
       try {
-        target.removeEventListener(type, handler);
+        entry.target.removeEventListener(entry.type, entry.handler);
       } catch {
         // Ignored.
       }
