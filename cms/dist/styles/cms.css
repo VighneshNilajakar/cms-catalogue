@@ -1,0 +1,514 @@
+/* CMS catalogue styles (Architecture.md 11). Scoped to .cms-root; the only
+   global rule is html.cms-modal-open for scroll lock while a dialog is open. */
+
+.cms-root {
+  --cms-primary: #1b4fa0;
+  --cms-accent: #d97706;
+  --cms-bg: #ffffff;
+  --cms-surface: #f5f6f8;
+  --cms-text: #1a1a1a;
+  --cms-muted: #5a6070;
+  --cms-border: #d3d7de;
+  --cms-radius: 8px;
+  --cms-gap: 12px;
+  --cms-font: inherit;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  background: var(--cms-bg);
+  color: var(--cms-text);
+  font-family: var(--cms-font);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.cms-root *,
+.cms-root *::before,
+.cms-root *::after {
+  box-sizing: border-box;
+}
+
+/* Defensive baseline for elements the CMS creates (11.4). */
+.cms-root a,
+.cms-root button,
+.cms-root input,
+.cms-root select,
+.cms-root label,
+.cms-root img,
+.cms-root ul,
+.cms-root li,
+.cms-root h2,
+.cms-root h3,
+.cms-root p,
+.cms-root div,
+.cms-root span,
+.cms-root article,
+.cms-root dialog {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  text-indent: 0;
+  text-decoration: none;
+  list-style: none;
+  box-sizing: border-box;
+  max-width: none;
+  filter: none;
+  opacity: 1;
+}
+
+.cms-root img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+}
+
+.cms-root button,
+.cms-root input,
+.cms-root select {
+  width: auto;
+  height: auto;
+}
+
+.cms-root .cms-app {
+  display: block;
+}
+
+.cms-root .cms-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  border: 0;
+}
+
+.cms-root .cms-header {
+  margin-bottom: var(--cms-gap);
+}
+
+.cms-root .cms-controls {
+  display: grid;
+  gap: var(--cms-gap);
+  margin-bottom: var(--cms-gap);
+}
+
+.cms-root .cms-search-wrap,
+.cms-root .cms-filter {
+  display: block;
+}
+
+.cms-root .cms-search-label,
+.cms-root .cms-filter__label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--cms-text);
+}
+
+.cms-root .cms-search,
+.cms-root .cms-category,
+.cms-root .cms-sort {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--cms-border);
+  border-radius: var(--cms-radius);
+  background: var(--cms-bg);
+  color: var(--cms-text);
+}
+
+.cms-root .cms-availability {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.cms-root .cms-availability .cms-chip {
+  margin: 4px;
+}
+
+.cms-root .cms-chip {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--cms-border);
+  border-radius: 999px;
+  background: var(--cms-surface);
+  color: var(--cms-text);
+  cursor: pointer;
+}
+
+.cms-root .cms-chip[aria-pressed="true"] {
+  border-color: var(--cms-primary);
+  background: var(--cms-primary);
+  color: #ffffff;
+}
+
+.cms-root .cms-summary {
+  margin-bottom: var(--cms-gap);
+}
+
+.cms-root .cms-summary__count {
+  font-weight: 600;
+}
+
+.cms-root .cms-summary__hint,
+.cms-root .cms-summary__empty {
+  margin-top: 6px;
+  color: var(--cms-muted);
+}
+
+.cms-root .cms-summary__action,
+.cms-root .cms-show-more,
+.cms-root .cms-update-bar__button,
+.cms-root .cms-error__retry,
+.cms-root .cms-dialog__close {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--cms-primary);
+  border-radius: var(--cms-radius);
+  background: var(--cms-primary);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.cms-root .cms-summary__action {
+  margin-top: 8px;
+}
+
+.cms-root .cms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--cms-gap);
+  list-style: none;
+}
+
+.cms-root .cms-card {
+  min-width: 0;
+}
+
+.cms-root .cms-card__link {
+  display: block;
+  height: 100%;
+  padding: 10px;
+  border: 1px solid var(--cms-border);
+  border-radius: var(--cms-radius);
+  background: var(--cms-surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.cms-root .cms-card__name {
+  margin-top: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--cms-text);
+}
+
+.cms-root .cms-card__brand,
+.cms-root .cms-card__desc,
+.cms-root .cms-card__attr {
+  margin-top: 4px;
+  color: var(--cms-muted);
+}
+
+.cms-root .cms-card__price,
+.cms-root .cms-dialog__price {
+  margin-top: 8px;
+  font-weight: 700;
+  color: var(--cms-text);
+}
+
+.cms-root .cms-card__badge,
+.cms-root .cms-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--cms-border);
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+.cms-root .cms-badge--in {
+  border-color: #1f7a3a;
+  color: #1f7a3a;
+}
+
+.cms-root .cms-badge--low {
+  border-color: #a15c00;
+  color: #a15c00;
+}
+
+.cms-root .cms-badge--avail {
+  border-color: #6b7280;
+  color: #4b5563;
+}
+
+.cms-root .cms-img-wrap {
+  width: 100%;
+}
+
+.cms-root .cms-card__image,
+.cms-root .cms-dialog__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: calc(var(--cms-radius) - 2px);
+  background: #eceff3;
+}
+
+.cms-root .cms-img-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 160px;
+  border-radius: calc(var(--cms-radius) - 2px);
+  background: #eceff3;
+  color: var(--cms-muted);
+}
+
+.cms-root .cms-img-placeholder__letter {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.cms-root .cms-more {
+  margin-top: var(--cms-gap);
+}
+
+.cms-root .cms-show-more {
+  width: 100%;
+}
+
+.cms-root .cms-notice,
+.cms-root .cms-freshness,
+.cms-root .cms-update-bar,
+.cms-root .cms-loading,
+.cms-root .cms-error {
+  margin-bottom: var(--cms-gap);
+  padding: 10px 12px;
+  border: 1px solid var(--cms-border);
+  border-radius: var(--cms-radius);
+  background: var(--cms-surface);
+  color: var(--cms-text);
+}
+
+.cms-root .cms-freshness__banner {
+  margin-top: 4px;
+  color: #8a4b00;
+}
+
+.cms-root .cms-update-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.cms-root .cms-error__title {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.cms-root .cms-error__message {
+  margin-top: 6px;
+  color: var(--cms-muted);
+}
+
+.cms-root .cms-error__retry {
+  margin-top: 10px;
+}
+
+/* Dialog (native + fallback). */
+.cms-root .cms-dialog {
+  max-width: min(720px, calc(100vw - 32px));
+  margin: auto;
+  padding: 16px;
+  border: 1px solid var(--cms-border);
+  border-radius: var(--cms-radius);
+  background: var(--cms-bg);
+  color: var(--cms-text);
+}
+
+.cms-root .cms-dialog--fallback {
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+
+.cms-root .cms-dialog__title {
+  margin-bottom: 10px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.cms-root .cms-dialog__brand,
+.cms-root .cms-dialog__desc,
+.cms-root .cms-dialog__attr,
+.cms-root .cms-dialog__freshness,
+.cms-root .cms-dialog__banner {
+  margin-top: 8px;
+}
+
+.cms-root .cms-dialog__attrs {
+  margin-top: 10px;
+  list-style: none;
+}
+
+.cms-root .cms-dialog__close {
+  margin-top: 12px;
+}
+
+.cms-root .cms-dialog-backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.cms-root .cms-dialog-backdrop[hidden] {
+  display: none;
+}
+
+/* Focus indicator (11.2 / 12.8). */
+.cms-root a:focus,
+.cms-root button:focus,
+.cms-root input:focus,
+.cms-root select:focus,
+.cms-root .cms-dialog__title:focus {
+  outline: 2px solid var(--cms-primary);
+  outline-offset: 2px;
+}
+
+html.cms-modal-open {
+  overflow: hidden;
+}
+
+/* ---- Alignment with the DOM that ui/*.js renders (Phase 4 fix) ----
+   Class names below are the ones produced by cards.js, controls.js and banner.js.
+   Browser baseline B1: no flex gap, no aspect-ratio. */
+
+/* The hidden attribute must always win over the display rules above (update bar, notice). */
+.cms-root [hidden] {
+  display: none !important;
+}
+
+@media (min-width: 640px) {
+  .cms-root .cms-controls {
+    grid-template-columns: 2fr 1fr 1fr;
+    align-items: start;
+  }
+  .cms-root .cms-chips {
+    grid-column: 1 / -1;
+    order: 5;
+  }
+}
+
+.cms-root .cms-search-label,
+.cms-root .cms-category-label,
+.cms-root .cms-sort-label {
+  display: block;
+  min-width: 0;
+}
+
+.cms-root .cms-search__label,
+.cms-root .cms-category__label,
+.cms-root .cms-sort__label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--cms-muted);
+}
+
+.cms-root .cms-chips {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.cms-root .cms-chips .cms-chip {
+  margin: 0 8px 8px 0;
+}
+
+.cms-root .cms-chip:not([aria-pressed="true"]) {
+  background: var(--cms-bg);
+  color: var(--cms-muted);
+}
+
+.cms-root .cms-more {
+  margin: var(--cms-gap) 0;
+  text-align: center;
+}
+
+.cms-root .cms-more__button {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--cms-primary);
+  border-radius: var(--cms-radius);
+  background: var(--cms-primary);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+/* Cards: stack brand, name, attributes, price and badge (5.7). */
+.cms-root .cms-card__img {
+  width: 100%;
+  margin-bottom: 4px;
+  overflow: hidden;
+  border-radius: calc(var(--cms-radius) - 2px);
+}
+
+.cms-root .cms-card__img img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cms-root .cms-card__brand,
+.cms-root .cms-card__name,
+.cms-root .cms-card__attrs,
+.cms-root .cms-card__desc,
+.cms-root .cms-card__price {
+  display: block;
+  margin-top: 4px;
+}
+
+.cms-root .cms-card__brand {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--cms-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cms-root .cms-card__name {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cms-root .cms-card__attrs {
+  font-size: 0.875rem;
+  color: var(--cms-muted);
+}

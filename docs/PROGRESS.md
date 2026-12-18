@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 4   Step: 4.8   Status: done
-Last updated: 2026-12-18   By: OpenCode session (Phase 4 unattended run)
-Summary: Step 4.8 done. Added `tests/browser/mount-smoke.html` (minimal page mounting CMS source against sunrise-kirana seed data via a smoke config) and `tests/browser/mount.test.mjs` (Playwright/Chromium T-MOUNT): mounts, cards render, summary renders, no console/page errors, `destroy()` restores fallback and removes CMS nodes. Measured 2026-12-18: `npm test` 267 pass / 0 fail (includes browser smoke), `npm run lint:source` OK (22 files), `npm run lint:css` OK (1 file). Phase 4 steps 4.1–4.8 complete; gate G4 (user views first working catalogue) is a person gate and is NOT recorded as passed. Stopped at phase boundary.
+Phase: 5   Step: 5.1   Status: done
+Last updated: 2026-12-18   By: OpenCode session (Phase 5 unattended run)
+Summary: Step 5.1 done. Added `tools/build-cms.mjs`, `tools/vendor.mjs`, `tools/check-vendor.mjs` and `tests/integration/vendor.test.mjs` (T-VENDOR). Build runs source+CSS lints, copies `cms/src/**` into `cms/dist/` unchanged, writes `cms/dist/VERSION` (from `cms/VERSION`) and `cms/dist/FILES.sha256`; vendor copies dist into `sites/<site>/cms/`; check-vendor fails on any byte difference. Wired `npm run build`, `npm run vendor`, `npm run test:browser`. Built dist and vendored both demo sites; check-vendor passes (2 sites). Measured 2026-12-18: `npm test` 272 pass / 0 fail, `npm run lint:source` OK (22 files), `npm run lint:css` OK (1 file).
 
 ## Next step
-Phase 4 exit: `/phase-verify 4` (new session) + architect review. Do not start Phase 5 before that gate. Gate G4 remains pending (person).
+Step 5.2: create `sites/sunrise-kirana/` host page (index.html, assets/site.css, .nojekyll) per 5.1/5.2/AD-02.
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -19,6 +19,7 @@ Phase 4 exit: `/phase-verify 4` (new session) + architect review. Do not start P
 | 3 (verify) | `/phase-verify 3` READY 2026-12-18 (`docs/VERIFY-3.md`); architect review of pushed repo pending | 2026-12-18 | unit 150/150, integration 64/64 (`npm test` 214/214), `lint:source` OK (12 files), `lint:css` OK (0 files) | Independent rerun incl. fresh twice-generation byte comparison, s10000 pipeline generation+validate, both-site path-form validates; seed-size reading deviation recorded in VERIFY-3 for architect review. |
 | 4 | steps complete (gate pending) | 2026-12-18 | `npm test` 267/267 after step 4.8 (`lint:source` OK 22 files, `lint:css` OK 1 file) | Steps 4.1–4.8 done: i18n, loader, app/cms, ui, dialog, URL/history, css, browser mount smoke (T-MOUNT). Gate G4 (user views first working catalogue) is a person gate and NOT recorded as passed; `/phase-verify 4` + architect review still required. |
 | 4 (verify) | `/phase-verify 4` audit recorded 2026-12-18 (`docs/VERIFY-4.md`); architect review of pushed repo pending | 2026-12-18 | `npm test` 267 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file) | Independent rerun by auditor; both demo sites validate 0/0. Gate G4 remains MANUAL (person). |
+| 5 | in progress | 2026-12-18 | `npm test` 272/272 after step 5.1 (`lint:source` OK 22 files, `lint:css` OK 1 file) | Step 5.1 done (build/vendor/check-vendor + T-VENDOR). Steps 5.2–5.6 pending. |
 
 ## AC coverage so far
 - AC-26 (lint part): source lint (step 1.6) + CSS lint (step 1.7) self-tests (T-COMPAT lint part). Feature-check-with-stubbed-globals and manual-device parts pending later phases.
@@ -49,6 +50,7 @@ Phase 4 exit: `/phase-verify 4` (new session) + architect review. Do not start P
 - Step 4.5 (Dialog): `tests/integration/dialog.test.mjs` covers the fallback dialog (content, largest image, declared-only attrs + `showUndeclaredAttrs`, heading focus, Tab cycle, Esc, backdrop, scroll lock on/off, focus return, destroy-while-open) — the fake DOM has no `showModal`, so the AD-56 fallback path is what runs in Node; the native path is Phase 6 T-DIALOG in a real browser.
 - Step 4.6 (URL/history): `tests/integration/url-history.test.mjs` covers mount read + valid deep-link open with no push, invalid `cms-product` normalisation (replaceState, host parts kept), category push + dialog open push + control close replace (no back/forward/go), popstate re-derives from URL only and closes dialog without history writes, destroy removes only `cms-product` keeping other CMS/host params, and T-URL-HIST-5 (rejected history call caught, UI keeps working). Browser T-URL-BROWSER/HOSTPUSH remain Phase 6.
 - Step 4.8 (Mount smoke): `tests/browser/mount-smoke.html` + `tests/browser/mount.test.mjs` (Playwright Chromium) mounts against sunrise-kirana seed data, asserts cards+summary render, no console/page errors, `destroy()` restores fallback and removes CMS nodes (T-MOUNT). Gate G4 person view still pending.
+- Step 5.1 (build/vendor/check): `tests/integration/vendor.test.mjs` (T-VENDOR) covers build copy-unchanged + VERSION/FILES.sha256, vendor into site, check-vendor pass/fail on byte difference, and real-repo check-vendor pass for both demo sites (supports AC-27 dist/FILES.sha256 coverage, AC-01/AC-29 tooling part).
 
 ### Phase 3 exit result (2026-12-18, measured)
 - Green suite and lints: PASS — `npm test` 214 pass / 0 fail; `lint:source` OK (12 files); `lint:css` OK (0 files).
@@ -93,6 +95,7 @@ Already approved by the user (`Instructions.md` 0.2), recorded here per step 0.6
 
 Implementation decisions (inside the freedom Architecture.md leaves):
 
+- **Step 5.1 (build/vendor/check-vendor):** files changed `tools/build-cms.mjs`, `tools/vendor.mjs`, `tools/check-vendor.mjs`, `tests/integration/vendor.test.mjs`, `package.json` (build/vendor/test:browser scripts), `cms/dist/**`, `sites/*/cms/**` (vendored copies), this file. Tests 272 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: FILES.sha256 format is `<sha256hex>  <posix-relative-path>` per line sorted, covering every file under `cms/dist/` except `FILES.sha256` itself (includes VERSION); this is the obvious deterministic format since §15.3 specifies only that the file is written and §15.4 requires it to cover vendored files. Deviations: none. Open questions: none beyond Q1/Q3. Next: step 5.2.
 - **Step 4.8 (Mount smoke):** files changed `tests/browser/mount-smoke.html`, `tests/browser/smoke.config.json`, `tests/browser/mount.test.mjs`, this file. Tests 267 pass / 0 fail (incl. T-MOUNT browser smoke); `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-12 smoke page mounts from repo root with a smoke config pointing at `/sites/sunrise-kirana/data/` and the test server maps `/img/` to `sites/sunrise-kirana/img/` so manifest image base resolves (no product changes); this is test harness wiring only. Deviations: none. Open questions: none beyond Q1/Q3. Next: `/phase-verify 4` (new session); Gate G4 pending.
 - **Step 4.7 (CSS):** files changed `cms/src/styles/cms.css`, this file. Tests 266 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: none. Deviations: none. Flex+gap avoided in favour of grid/margins to satisfy the existing lint rule. Next: step 4.8.
 - **Step 4.6 (URL/history):** files changed `cms/src/app.js`, `tests/integration/url-history.test.mjs`, this file. Tests 266 pass / 0 fail; lints OK. Assumptions: none new. Deviations: none. Open questions: none beyond Q1/Q3. `destroy()` removes only the `cms-product` segment (byte-for-byte keeps other segments) per 12.7/AD-59; `applyUrlState` normalises ineligible/malformed product on popstate via replaceState per 12.4/12.6 (and never during fatal load). Next: step 4.7.

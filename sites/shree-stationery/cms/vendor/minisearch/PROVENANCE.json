@@ -1,0 +1,8 @@
+{
+  "name": "minisearch",
+  "version": "7.2.0",
+  "source": "npm",
+  "file": "dist/es/index.js",
+  "sha256": "0393b3ba253b809d5e55707c7b0875ef9b518a296a006c6739b28876e154edb3",
+  "packageIntegrity": "sha512-dqT2XBYUOZOiC5t2HRnwADjhNS2cecp9u+TJRiJ1Qp/f5qjkeT5APcGPjHw+bz89Ms8Jp+cG4AlE+QZ/QnDglg=="
+}
