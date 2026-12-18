@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 4   Step: 4.1   Status: done
+Phase: 4   Step: 4.2   Status: done
 Last updated: 2026-12-18   By: OpenCode session (Phase 4 unattended run)
-Summary: Step 4.1 done. `cms/src/i18n/en.json` holds exactly the 41 keys/values of Architecture.md 17.2 (banner exactly `Stock information may be out of date.`), with `tests/unit/i18n-en.test.mjs` asserting exact content, AC-12 forbidden-term scan (`closed`/`closure`/`holiday`/`shut` absent) and `BUILTIN_FALLBACK`↔`en.json` parity (the deferred step 2.5 test). Measured 2026-12-18: `npm test` 218 pass / 0 fail, `lint:source` OK (12 files), `lint:css` OK (0 files).
+Summary: Step 4.2 done. `cms/src/core/loader.js`: `createLoader({fetchFn, signal, paths})` (5.4) with 15 s timeout via a linked AbortController, one retry after 800 ms on network error/timeout/5xx only, bodies read as text (`PARSE` distinct), 404 keeps its status, manifest always `cache:"no-cache"`, `loadDataFiles` fetches taxonomy/catalogue/stock in parallel (all required) with the single 7.6 re-sync (one manifest refetch, at most one restart, never mixing manifests; stage-6 guards stay with the caller). T-LOAD-*/T-RESYNC unit (fake fetch) + integration against `serve.mjs` (sunrise-kirana success; `datafile-404-race` fails with exactly two manifest requests). Measured 2026-12-18: `npm test` 230 pass / 0 fail, `lint:source` OK (13 files), `lint:css` OK (0 files).
 
 ## Next step
-Step 4.2 (`core/loader.js`, section 7).
+Step 4.3 (`app.js` and `cms.js`, 5.1–5.3, 5.10, 7.7).
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -17,7 +17,7 @@ Step 4.2 (`core/loader.js`, section 7).
 | 2 (verify) | `/phase-verify 2` READY 2026-12-18 (`docs/VERIFY-2.md`); architect review of pushed repo pending | 2026-12-18 | unit 146/146, integration 34/34 (`npm test` 180/180), `lint:source` OK (12 files), `lint:css` OK (0 files) | Independent rerun; workflow-history deviation (bulk pre-automation commits, no `phase-1-ready` tag) recorded in VERIFY-2 for architect review. |
 | 3 | exit check PASS 2026-12-18; gate pending (`/phase-verify 3` + architect review, Automation override) | 2026-12-18 | `npm test` 214/214, `lint:source` OK (12 files), `lint:css` OK (0 files) | Steps 3.1–3.6 done: generator core (staged validate-then-publish), seed datasets (both validate 0/0), dummy images, perf sets (s10000 validates; s10001 CR-05), scenarios (28 roots as classified), dev server. Phase 4 not started. |
 | 3 (verify) | `/phase-verify 3` READY 2026-12-18 (`docs/VERIFY-3.md`); architect review of pushed repo pending | 2026-12-18 | unit 150/150, integration 64/64 (`npm test` 214/214), `lint:source` OK (12 files), `lint:css` OK (0 files) | Independent rerun incl. fresh twice-generation byte comparison, s10000 pipeline generation+validate, both-site path-form validates; seed-size reading deviation recorded in VERIFY-3 for architect review. |
-| 4 | in progress | 2026-12-18 | `npm test` 218/218 after step 4.1 | Step 4.1 done: `i18n/en.json` (17.2 exact) + parity/AC-12 tests. Gate G4 (`user views first working catalogue`) is a person gate and is NOT recorded as passed. |
+| 4 | in progress | 2026-12-18 | `npm test` 230/230 after step 4.2 | Steps 4.1–4.2 done: `i18n/en.json` (17.2 exact), loader (7.2/7.6 against `serve.mjs`). Gate G4 (`user views first working catalogue`) is a person gate and is NOT recorded as passed. |
 
 ## AC coverage so far
 - AC-26 (lint part): source lint (step 1.6) + CSS lint (step 1.7) self-tests (T-COMPAT lint part). Feature-check-with-stubbed-globals and manual-device parts pending later phases.
@@ -42,6 +42,7 @@ Step 4.2 (`core/loader.js`, section 7).
 - Step 3.5 (scenarios): `tests/integration/gen-scenarios.test.mjs` asserts all 28 roots of 14.8 exist, are labelled in `fixtures/scenarios/README.md`, validate exactly as classified (valid ones pass; intentionally invalid ones fail and are never publication inputs), ship the fixed 9.7 instant, carry consistent alt manifests, and regenerate byte-identically (supports AC-02/AC-11/AC-13/AC-14/AC-15/AC-25 scenario fixtures for Phases 4/6).
 - Step 3.6 (dev server): `tests/integration/serve.test.mjs` starts/stops `tools/serve.mjs` in-process and via CLI spawn: root hosting at `/`, JSON/image MIME, manifest `no-cache` vs hashed `max-age=600`, ETag 304 revalidation, raw-socket gzip round-trip, traversal 404s, HEAD/405, `?cmsAlt=1` alternation, clean shutdown (AC-36 server part; browser-level header behaviour is Phase 6).
 - Step 4.1 (i18n file): `tests/unit/i18n-en.test.mjs` asserts `en.json` equals 17.2 exactly (41 keys), banner exact (AC-11 string part, AC-12 scan part), and `BUILTIN_FALLBACK` parity. Rendered-DOM AC-12 part is Phase 6 T-FRESH-UI.
+- Step 4.2 (loader): `tests/unit/loader.test.mjs` + `tests/integration/loader.test.mjs` cover T-LOAD-* (success, PARSE, 404 status, 5xx/network retry-once, timeout+abort, pre-aborted signal, parallel all-required) and T-RESYNC (restart with new manifest only; unchanged version fails without looping; non-404 never refetches; integration counts manifest requests). App-level T-LOAD-UI panels are Phase 6.
 
 ### Phase 3 exit result (2026-12-18, measured)
 - Green suite and lints: PASS — `npm test` 214 pass / 0 fail; `lint:source` OK (12 files); `lint:css` OK (0 files).
@@ -86,6 +87,7 @@ Already approved by the user (`Instructions.md` 0.2), recorded here per step 0.6
 
 Implementation decisions (inside the freedom Architecture.md leaves):
 
+- **Step 4.2 (loader):** files changed `cms/src/core/loader.js`, `tests/unit/loader.test.mjs`, `tests/integration/loader.test.mjs`, this file. Tests 230 pass / 0 fail; lints OK. ASSUMPTION A-07: `createLoader` additionally returns `loadDataFiles(manifest)` (parallel three-file fetch + the single 7.6 re-sync, returning raw docs plus the possibly-restarted manifest) because 5.4 lists only the single-URL methods while step 4.2 assigns the parallel/resync behaviour to `loader.js`; stage-6 guards remain the caller's (app.js, 7.5 boundary 2 is guards, boundary 1 is loader). Loader error codes are `FETCH|PARSE|TIMEOUT|ABORT` with `status` preserved; app maps them to the 5.3 `E_*` codes per file. Deviations: none. Next: step 4.3.
 - **Step 4.1 (i18n/en.json):** files changed `cms/src/i18n/en.json`, `tests/unit/i18n-en.test.mjs`, this file. Tests 218 pass / 0 fail; lints OK. Assumptions: none. Deviations from Architecture.md: none. Open questions: none beyond Q1/Q3 already recorded. Next: step 4.2.
 - **Dev server (step 3.6):** ASSUMPTION A-05: the alt hook is `GET /data/manifest.json?cmsAlt=1` serving `data/manifest.alt.json` (404 if absent; other `cmsAlt` values serve the primary manifest). ASSUMPTION A-06: non-manifest files all carry `public, max-age=600` and manifests carry `no-cache` (stronger than a literal 600 s+revalidate reading, satisfying "manifest revalidated" in 14.3 while keeping the 600 s lifetime for everything else). On Windows `process.kill(SIGTERM)` terminates the CLI child by signal without running its handler (exit code null); the programmatic draining `close()` is the tested clean-shutdown path and POSIX SIGTERM exits 0 via the handler.
 - **Scenarios (step 3.5):** ASSUMPTION A-03: `version-change` / `manifest-only-update` represent the alternate snapshot as `data/manifest.alt.json` plus its already-present hashed files inside the same site root (primary manifest remains the served default), because 14.8 requires each scenario to be one servable root while 3.6 requires a server hook to alternate datasets; the hook contract (`?cmsAlt=1`) is defined at step 3.6. ASSUMPTION A-04: `fresh`/`stale`/`exactly-36h`/`36h-plus-1min`/`timestamp-future` ship identical data with the 9.7 example instant (only `business.id` differs) since their distinction is the injected test clock, per 14.8 ("tests inject the clock"). `config-missing` validates at L1 (validator treats config as optional, step 1.5 decision) while remaining a runtime config-fetch failure fixture; `images/invalid-base` validates at L1 (https base is schema-valid) while the runtime allow-list rejects it. Both are labelled in the scenarios README.
