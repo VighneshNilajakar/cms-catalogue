@@ -1,0 +1,31 @@
+{
+  "business": {
+    "id": "scen-datafile-404-race"
+  },
+  "currency": "INR",
+  "datasetVersion": 2,
+  "files": {
+    "catalog": {
+      "count": 5,
+      "path": "catalog.df61cbe2.json"
+    },
+    "stock": {
+      "count": 5,
+      "path": "stock.dbe53258.json"
+    },
+    "taxonomy": {
+      "path": "taxonomy.75ec871c.json"
+    }
+  },
+  "images": {
+    "base": "/img/",
+    "ext": "webp",
+    "widths": [
+      300,
+      800
+    ]
+  },
+  "lastSyncAt": "2026-12-11T22:41:07+05:30",
+  "publishedAt": "2026-12-11T22:43:55+05:30",
+  "schemaVersion": 1
+}

@@ -1,0 +1,31 @@
+{
+  "business": {
+    "id": "scen-stock-missing"
+  },
+  "currency": "INR",
+  "datasetVersion": 1,
+  "files": {
+    "catalog": {
+      "count": 5,
+      "path": "catalog.a42ea4eb.json"
+    },
+    "stock": {
+      "count": 5,
+      "path": "stock.dbe53258.json"
+    },
+    "taxonomy": {
+      "path": "taxonomy.75ec871c.json"
+    }
+  },
+  "images": {
+    "base": "/img/",
+    "ext": "webp",
+    "widths": [
+      300,
+      800
+    ]
+  },
+  "lastSyncAt": "2026-12-10T22:41:07+05:30",
+  "publishedAt": "2026-12-10T22:43:55+05:30",
+  "schemaVersion": 1
+}

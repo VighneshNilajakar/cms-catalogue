@@ -1,0 +1,31 @@
+{
+  "business": {
+    "id": "scen-images-missing-file"
+  },
+  "currency": "INR",
+  "datasetVersion": 1,
+  "files": {
+    "catalog": {
+      "count": 2,
+      "path": "catalog.63da0112.json"
+    },
+    "stock": {
+      "count": 2,
+      "path": "stock.6122278d.json"
+    },
+    "taxonomy": {
+      "path": "taxonomy.75ec871c.json"
+    }
+  },
+  "images": {
+    "base": "/img/",
+    "ext": "webp",
+    "widths": [
+      300,
+      800
+    ]
+  },
+  "lastSyncAt": "2026-12-10T22:41:07+05:30",
+  "publishedAt": "2026-12-10T22:43:55+05:30",
+  "schemaVersion": 1
+}

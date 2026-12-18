@@ -575,6 +575,311 @@ export function buildPerfDataset(count, { seed = "perf" } = {}) {
   };
 }
 
+// ---- Scenarios (step 3.5, 14.8): small servable site roots under
+// fixtures/scenarios/, generated from the valid seed so hashes stay
+// consistent. Deliberately invalid scenarios are labelled in
+// fixtures/scenarios/README.md and are never validator inputs for
+// publication; they exist as runtime fixtures for Phases 4 and 6.
+// Clock-dependent scenarios ship the fixed 9.7 example instant; tests
+// inject the clock. version-change / manifest-only-update additionally
+// carry data/manifest.alt.json (a second valid manifest whose files are
+// already present) for the serve.mjs alt hook (step 3.6).
+
+const SCENARIO_LAST_SYNC_AT = "2026-12-10T22:41:07+05:30";
+const SCENARIO_PUBLISHED_AT = "2026-12-10T22:43:55+05:30";
+const SCENARIO_ALT_LAST_SYNC_AT = "2026-12-11T22:41:07+05:30";
+
+export const SCENARIO_NAMES = [
+  "fresh", "stale", "exactly-36h", "36h-plus-1min",
+  "timestamp-missing", "timestamp-invalid", "timestamp-future",
+  "config-missing", "config-no-data-path", "config-bad-json",
+  "config-unsupported-version", "config-optional-invalid",
+  "manifest-missing", "manifest-bad-json", "manifest-unsupported-version",
+  "catalog-missing", "catalog-bad-json", "stock-missing", "stock-bad-json",
+  "taxonomy-missing", "taxonomy-bad-json",
+  "datafile-404-race", "version-change", "manifest-only-update", "empty-catalogue",
+  "invalid-records", "images/invalid-base", "images/missing-file",
+];
+
+// Whether tools/validate.mjs exits 0 on the scenario root as written.
+// Runtime fixtures may still be validator-invalid by design (labelled in
+// fixtures/scenarios/README.md); config-missing validates because the
+// validator treats config as optional, images/invalid-base validates
+// because the https base is schema-valid (runtime rejects the origin).
+const SCENARIO_VALIDATOR_VALID = new Set([
+  "fresh", "stale", "exactly-36h", "36h-plus-1min", "timestamp-future",
+  "config-missing", "version-change", "manifest-only-update",
+  "empty-catalogue", "images/invalid-base",
+]);
+
+export function scenarioValidatorExpectation(name) {
+  return SCENARIO_VALIDATOR_VALID.has(name) ? "valid" : "invalid";
+}
+
+function scenarioBaseDocs() {
+  const seed = buildSiteDataset("sunrise-kirana");
+  const products = seed.catalog.products
+    .filter((p) => seed.stock.items[p.id])
+    .slice(0, 5)
+    .map((p) => {
+      const copy = cloneDoc(p);
+      delete copy.image;
+      return copy;
+    });
+  const items = {};
+  for (const p of products) items[p.id] = cloneDoc(seed.stock.items[p.id]);
+  return {
+    taxonomy: cloneDoc(seed.taxonomy),
+    catalog: { schemaVersion: 1, products },
+    stock: { schemaVersion: 1, items },
+  };
+}
+
+function scenarioHashedNames(docs) {
+  return {
+    taxonomy: `taxonomy.${hash8OfBytes(canonicalBytes(docs.taxonomy))}.json`,
+    catalog: `catalog.${hash8OfBytes(canonicalBytes(docs.catalog))}.json`,
+    stock: `stock.${hash8OfBytes(canonicalBytes(docs.stock))}.json`,
+  };
+}
+
+function scenarioManifest({ businessId, names, catalogCount, stockCount, datasetVersion = 1, lastSyncAt = SCENARIO_LAST_SYNC_AT, publishedAt = SCENARIO_PUBLISHED_AT, schemaVersion = 1, images = { base: "/img/", ext: "webp", widths: [300, 800] }, omitLastSyncAt = false }) {
+  const manifest = {
+    schemaVersion,
+    datasetVersion,
+    business: { id: businessId },
+    publishedAt,
+    currency: "INR",
+    images: cloneDoc(images),
+    files: {
+      taxonomy: { path: names.taxonomy },
+      catalog: { path: names.catalog, count: catalogCount },
+      stock: { path: names.stock, count: stockCount },
+    },
+  };
+  if (!omitLastSyncAt) manifest.lastSyncAt = lastSyncAt;
+  return manifest;
+}
+
+function scenarioConfig() {
+  return {
+    schemaVersion: 1,
+    paths: { data: "/data/", imageOrigins: [] },
+    ui: { businessName: "Scenario Site", locale: "en-IN", defaultLang: "en", timezone: "Asia/Kolkata" },
+    catalogue: { pageSize: 24, defaultSort: "name" },
+    behaviour: { staleAfterHours: 36, lockPageScroll: true, updateCheckMinutes: 30 },
+  };
+}
+
+export function buildScenarioFiles(name) {
+  if (!SCENARIO_NAMES.includes(name)) throw new Error(`unknown scenario: ${name}`);
+  const businessId = `scen-${name.replaceAll("/", "-")}`;
+  const base = scenarioBaseDocs();
+  const baseNames = scenarioHashedNames(base);
+  const files = new Map(); // relPath -> string | Buffer
+  const put = (rel, content) => files.set(rel, content);
+  const putDocs = (docs, names) => {
+    put(`data/${names.taxonomy}`, canonicalBytes(docs.taxonomy));
+    put(`data/${names.catalog}`, canonicalBytes(docs.catalog));
+    put(`data/${names.stock}`, canonicalBytes(docs.stock));
+  };
+  const putManifest = (manifest, rel = "data/manifest.json") => put(rel, manifestStringify(manifest));
+  const baseManifest = () => scenarioManifest({
+    businessId, names: baseNames,
+    catalogCount: base.catalog.products.length,
+    stockCount: Object.keys(base.stock.items).length,
+  });
+  const putConfig = (doc = scenarioConfig()) => put("config/site.config.json", JSON.stringify(doc, null, 2) + "\n");
+  const putImgKeep = () => put("img/.gitkeep", "");
+
+  switch (name) {
+    case "fresh": case "stale": case "exactly-36h": case "36h-plus-1min": case "timestamp-future":
+      // Identical fixed instant (9.7 base); the injected test clock decides
+      // fresh/stale/exactly-36h/36h-plus-1min/future. Business id differs.
+      putConfig(); putImgKeep(); putDocs(base, baseNames); putManifest(baseManifest());
+      break;
+    case "timestamp-missing":
+      putConfig(); putImgKeep(); putDocs(base, baseNames);
+      putManifest(scenarioManifest({ businessId, names: baseNames, catalogCount: base.catalog.products.length, stockCount: Object.keys(base.stock.items).length, omitLastSyncAt: true }));
+      break;
+    case "timestamp-invalid":
+      putConfig(); putImgKeep(); putDocs(base, baseNames);
+      putManifest(scenarioManifest({ businessId, names: baseNames, catalogCount: base.catalog.products.length, stockCount: Object.keys(base.stock.items).length, lastSyncAt: "10/12/2026" }));
+      break;
+    case "config-missing":
+      putImgKeep(); putDocs(base, baseNames); putManifest(baseManifest());
+      break;
+    case "config-no-data-path":
+      put("config/site.config.json", JSON.stringify({ schemaVersion: 1, paths: { imageOrigins: [] } }, null, 2) + "\n");
+      putImgKeep(); putDocs(base, baseNames); putManifest(baseManifest());
+      break;
+    case "config-bad-json":
+      put("config/site.config.json", "{ not json\n");
+      putImgKeep(); putDocs(base, baseNames); putManifest(baseManifest());
+      break;
+    case "config-unsupported-version": {
+      const doc = scenarioConfig(); doc.schemaVersion = 2; putConfig(doc);
+      putImgKeep(); putDocs(base, baseNames); putManifest(baseManifest());
+      break;
+    }
+    case "config-optional-invalid": {
+      const doc = scenarioConfig();
+      doc.catalogue = { pageSize: 999, defaultSort: "name" };
+      doc.ui.theme = { primary: "red" };
+      putConfig(doc);
+      putImgKeep(); putDocs(base, baseNames); putManifest(baseManifest());
+      break;
+    }
+    case "manifest-missing":
+      putConfig(); putImgKeep(); putDocs(base, baseNames);
+      break;
+    case "manifest-bad-json":
+      putConfig(); putImgKeep(); putDocs(base, baseNames); put("data/manifest.json", "{ not json\n");
+      break;
+    case "manifest-unsupported-version":
+      putConfig(); putImgKeep(); putDocs(base, baseNames);
+      putManifest(scenarioManifest({ businessId, names: baseNames, catalogCount: base.catalog.products.length, stockCount: Object.keys(base.stock.items).length, schemaVersion: 2 }));
+      break;
+    case "catalog-missing": case "stock-missing": case "taxonomy-missing": {
+      putConfig(); putImgKeep(); putDocs(base, baseNames); putManifest(baseManifest());
+      const missingKind = name.split("-")[0];
+      files.delete(`data/${baseNames[missingKind]}`);
+      break;
+    }
+    case "catalog-bad-json": case "stock-bad-json": case "taxonomy-bad-json": {
+      putConfig(); putImgKeep(); putDocs(base, baseNames); putManifest(baseManifest());
+      const badKind = name.split("-")[0];
+      files.set(`data/${baseNames[badKind]}`, "{ not json\n");
+      break;
+    }
+    case "datafile-404-race": {
+      // New (v2) manifest references a new catalogue file that is not
+      // published yet; the previous snapshot files remain (retention).
+      const changed = cloneDoc(base);
+      changed.catalog.products[0] = { ...changed.catalog.products[0], name: `${changed.catalog.products[0].name} Large` };
+      const changedNames = scenarioHashedNames(changed);
+      putConfig(); putImgKeep();
+      put(`data/${baseNames.taxonomy}`, canonicalBytes(base.taxonomy));
+      put(`data/${baseNames.catalog}`, canonicalBytes(base.catalog)); // previous snapshot retained
+      put(`data/${baseNames.stock}`, canonicalBytes(base.stock));
+      putManifest(scenarioManifest({
+        businessId, names: { taxonomy: baseNames.taxonomy, catalog: changedNames.catalog, stock: baseNames.stock },
+        catalogCount: changed.catalog.products.length, stockCount: Object.keys(base.stock.items).length,
+        datasetVersion: 2, lastSyncAt: SCENARIO_ALT_LAST_SYNC_AT, publishedAt: derivePublishedAt(SCENARIO_ALT_LAST_SYNC_AT),
+      }));
+      break;
+    }
+    case "version-change": {
+      const changed = cloneDoc(base);
+      changed.catalog.products[0] = { ...changed.catalog.products[0], name: `${changed.catalog.products[0].name} Large` };
+      const firstId = changed.catalog.products[0].id;
+      changed.stock.items[firstId] = { price: changed.stock.items[firstId].price + 1, a: changed.stock.items[firstId].a };
+      const changedNames = scenarioHashedNames(changed);
+      putConfig(); putImgKeep(); putDocs(base, baseNames);
+      put(`data/${changedNames.catalog}`, canonicalBytes(changed.catalog));
+      put(`data/${changedNames.stock}`, canonicalBytes(changed.stock));
+      putManifest(baseManifest());
+      putManifest(scenarioManifest({
+        businessId, names: changedNames, catalogCount: changed.catalog.products.length,
+        stockCount: Object.keys(changed.stock.items).length, datasetVersion: 2,
+        lastSyncAt: SCENARIO_ALT_LAST_SYNC_AT, publishedAt: derivePublishedAt(SCENARIO_ALT_LAST_SYNC_AT),
+      }), "data/manifest.alt.json");
+      break;
+    }
+    case "manifest-only-update":
+      putConfig(); putImgKeep(); putDocs(base, baseNames); putManifest(baseManifest());
+      putManifest(scenarioManifest({
+        businessId, names: baseNames, catalogCount: base.catalog.products.length,
+        stockCount: Object.keys(base.stock.items).length, datasetVersion: 1,
+        lastSyncAt: SCENARIO_ALT_LAST_SYNC_AT, publishedAt: derivePublishedAt(SCENARIO_ALT_LAST_SYNC_AT),
+      }), "data/manifest.alt.json");
+      break;
+    case "empty-catalogue": {
+      const empty = { taxonomy: cloneDoc(base.taxonomy), catalog: { schemaVersion: 1, products: [] }, stock: { schemaVersion: 1, items: {} } };
+      const emptyNames = scenarioHashedNames(empty);
+      putConfig(); putImgKeep(); putDocs(empty, emptyNames);
+      putManifest(scenarioManifest({ businessId, names: emptyNames, catalogCount: 0, stockCount: 0 }));
+      break;
+    }
+    case "invalid-records": {
+      // Runtime-guard fixture (E-08, E-12, E-13, E-19, E-25, E-26 plus a
+      // valid baseline product). Written directly, never through the
+      // publication gate. Counts are truthful so only the intended
+      // semantic/schema rules can fire in the validator.
+      const docs = {
+        taxonomy: cloneDoc(base.taxonomy),
+        catalog: {
+          schemaVersion: 1,
+          products: [
+            { id: "p_1001", name: "Scenario Baseline Biscuits", brand: "Scenario", category: "biscuits", attrs: { pack_size: "100 g" } },
+            { id: "p_1002", name: "Scenario Bad Image", brand: "Scenario", category: "biscuits", image: { id: "ZZ" } },
+            { id: "p_1003", name: "Scenario Duplicate First", brand: "Scenario", category: "snacks" },
+            { id: "p_1003", name: "Scenario Duplicate Second", brand: "Scenario", category: "snacks" },
+            { id: "p_1005", name: "Scenario Bad Status", brand: "Scenario", category: "staples" },
+            { id: "p_1006", name: "Scenario Bad Price", brand: "Scenario", category: "staples" },
+            { id: "p_1007", name: "Scenario Unknown Category", brand: "Scenario", category: "no-such-cat" },
+          ],
+        },
+        stock: {
+          schemaVersion: 1,
+          items: {
+            p_1001: { price: 45, a: "in" },
+            p_1002: { price: 20, a: "in" },
+            p_1003: { price: 30, a: "low" },
+            p_1005: { price: 15, a: "lots" },
+            p_1006: { price: 19.999, a: "in" },
+            p_1007: { price: 25, a: "avail" },
+            p_9999: { price: 10, a: "in" },
+          },
+        },
+      };
+      const names = scenarioHashedNames(docs);
+      putConfig(); putImgKeep(); putDocs(docs, names);
+      putManifest(scenarioManifest({ businessId, names, catalogCount: docs.catalog.products.length, stockCount: Object.keys(docs.stock.items).length }));
+      break;
+    }
+    case "images/invalid-base": case "images/missing-file": {
+      const specs = placeholderSpecsForSite("sunrise-kirana");
+      const docs = cloneDoc(base);
+      docs.catalog.products = docs.catalog.products.slice(0, 2);
+      docs.catalog.products[0] = { ...docs.catalog.products[0], image: { id: specs[0].id } };
+      docs.catalog.products[1] = { ...docs.catalog.products[1], image: { id: specs[1].id } };
+      docs.stock.items = Object.fromEntries(docs.catalog.products.map((p) => [p.id, docs.stock.items[p.id]]));
+      const names = scenarioHashedNames(docs);
+      putConfig(); putImgKeep(); putDocs(docs, names);
+      putManifest(scenarioManifest({
+        businessId, names, catalogCount: docs.catalog.products.length,
+        stockCount: Object.keys(docs.stock.items).length,
+        images: name === "images/invalid-base"
+          ? { base: "https://images.example.invalid/img/", ext: "webp", widths: [300, 800] }
+          : { base: "/img/", ext: "webp", widths: [300, 800] },
+      }));
+      break;
+    }
+    default:
+      throw new Error(`unhandled scenario: ${name}`);
+  }
+  return files;
+}
+
+export function writeScenario(name, outRoot) {
+  const files = buildScenarioFiles(name);
+  const root = resolve(outRoot);
+  rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  // Write hashed files first and manifest.json last (same hygiene as the
+  // publication pipeline; scenarios are fixtures, not publications).
+  const ordered = [...files.entries()].sort(([a], [b]) => {
+    const rank = (rel) => (rel === "data/manifest.json" ? 2 : rel === "data/manifest.alt.json" ? 1 : 0);
+    return rank(a) - rank(b) || (a < b ? -1 : 1);
+  });
+  for (const [rel, content] of ordered) {
+    const abs = join(root, rel);
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(abs, content);
+  }
+  return { root, files: [...files.keys()].sort(), expectation: scenarioValidatorExpectation(name) };
+}
+
 const SITE_NAMES = ["sunrise-kirana", "shree-stationery"];
 
 function parseArgs(argv) {
@@ -597,8 +902,21 @@ async function main(argv) {
     opts = parseArgs(argv);
   } catch (e) {
     console.error(`gen-data: ${e.message}`);
-    console.error("usage: node tools/gen-data.mjs --site <name> | --count <n> [--out <dir>] [--seed <n>] [--last-sync-at <iso>] [--published-at <iso>] [--dataset-version <n>] [--business-id <id>] [--currency <code>] [--tamper <hash|count|orphan>] [--staging <dir>]");
+    console.error("usage: node tools/gen-data.mjs --site <name> | --count <n> | --scenario <name|all> [--out <dir>] [--seed <n>] [--last-sync-at <iso>] [--published-at <iso>] [--dataset-version <n>] [--business-id <id>] [--currency <code>] [--tamper <hash|count|orphan>] [--staging <dir>]");
     process.exit(2);
+  }
+  if (opts.scenario !== undefined) {
+    const names = opts.scenario === "all" ? SCENARIO_NAMES : [opts.scenario];
+    for (const scenarioName of names) {
+      if (!SCENARIO_NAMES.includes(scenarioName)) {
+        console.error(`gen-data: unknown scenario ${scenarioName} (expected one of: ${SCENARIO_NAMES.join(", ")}, or all)`);
+        process.exit(2);
+      }
+      const out = resolve(opts.out && names.length === 1 ? opts.out : join(REPO_ROOT, "fixtures", "scenarios", scenarioName));
+      const result = writeScenario(scenarioName, out);
+      console.log(`gen-data: scenario ${scenarioName} written to ${out} (${result.files.length} file(s); validator expectation: ${result.expectation}; intentionally invalid scenarios are runtime fixtures, never publication inputs)`);
+    }
+    return;
   }
   let label;
   let dataset;

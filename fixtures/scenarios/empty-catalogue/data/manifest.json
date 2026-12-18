@@ -1,0 +1,31 @@
+{
+  "business": {
+    "id": "scen-empty-catalogue"
+  },
+  "currency": "INR",
+  "datasetVersion": 1,
+  "files": {
+    "catalog": {
+      "count": 0,
+      "path": "catalog.54217d75.json"
+    },
+    "stock": {
+      "count": 0,
+      "path": "stock.b1b124ef.json"
+    },
+    "taxonomy": {
+      "path": "taxonomy.75ec871c.json"
+    }
+  },
+  "images": {
+    "base": "/img/",
+    "ext": "webp",
+    "widths": [
+      300,
+      800
+    ]
+  },
+  "lastSyncAt": "2026-12-10T22:41:07+05:30",
+  "publishedAt": "2026-12-10T22:43:55+05:30",
+  "schemaVersion": 1
+}

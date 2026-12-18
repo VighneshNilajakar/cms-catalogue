@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "paths": {
+    "data": "/data/",
+    "imageOrigins": []
+  },
+  "ui": {
+    "businessName": "Scenario Site",
+    "locale": "en-IN",
+    "defaultLang": "en",
+    "timezone": "Asia/Kolkata"
+  },
+  "catalogue": {
+    "pageSize": 24,
+    "defaultSort": "name"
+  },
+  "behaviour": {
+    "staleAfterHours": 36,
+    "lockPageScroll": true,
+    "updateCheckMinutes": 30
+  }
+}
