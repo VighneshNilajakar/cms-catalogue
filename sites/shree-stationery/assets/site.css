@@ -1,0 +1,119 @@
+/* Shree Stationery host styles.
+   Deliberately aggressive (Architecture.md 11.8) — ordinary rules, no !important. */
+
+* { box-sizing: content-box; }
+body { font-family: "Comic Sans MS", cursive; line-height: 2; }
+a { color: hotpink; text-decoration: underline; }
+button { background: #c00; color: #fff; border: 4px dashed yellow; border-radius: 0; padding: 18px; text-transform: uppercase; }
+input, select { width: 100%; height: 60px; border: 3px double #000; font-size: 24px; }
+img { max-width: 40%; border: 3px solid purple; filter: grayscale(1); }
+ul, li { list-style: square; margin: 0 0 0 40px; padding: 0; }
+h2, h3 { letter-spacing: 6px; text-transform: uppercase; color: green; }
+p { margin: 30px 0; text-indent: 2em; }
+label { display: block; font-weight: 900; font-size: 22px; }
+div, section, article { border: 1px dotted orange; }
+
+/* Site structure (also ordinary rules, no !important). */
+body {
+  margin: 0;
+  background: #fff8dc;
+  color: #2a1a00;
+}
+
+.wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 16px 20px;
+}
+
+.site-header {
+  background: #4a2a7a;
+  border-bottom: 8px solid #ffcc00;
+}
+
+.site-header .brand {
+  margin: 0;
+  text-indent: 0;
+}
+
+.site-header .brand a {
+  color: #ffef99;
+  font-size: 32px;
+  text-decoration: none;
+  font-weight: 900;
+}
+
+.site-header .tagline {
+  margin: 4px 0 10px;
+  color: #f3ddff;
+  text-indent: 0;
+}
+
+.site-nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav li {
+  display: inline-block;
+  margin: 0 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav a {
+  color: #ffe680;
+}
+
+.hero {
+  background: #fff0a8;
+  padding: 20px 0;
+}
+
+.hero h1 {
+  color: #4a2a7a;
+  font-size: 36px;
+  margin: 10px 0;
+}
+
+.cta {
+  display: inline-block;
+  background: #4a2a7a;
+  color: #fff4b8;
+  padding: 12px 20px;
+  border: 3px solid #2a1a00;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.catalogue-block,
+.about-block,
+.contact-block {
+  padding: 10px 0;
+}
+
+.contact-cards {
+  overflow: hidden;
+}
+
+.contact-card {
+  margin: 10px 0;
+  padding: 10px;
+  background: #fffef5;
+}
+
+.site-footer {
+  background: #2a1a00;
+  color: #f6e7a8;
+  padding: 10px 0;
+}
+
+.site-footer p {
+  color: #f6e7a8;
+  text-indent: 0;
+}
+
+.site-footer a {
+  color: #ffe680;
+}

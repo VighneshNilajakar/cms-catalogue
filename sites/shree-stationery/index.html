@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shree Stationery — School & office supplies</title>
+  <meta name="description" content="Shree Stationery in Pune. Notebooks, pens, art supplies and office essentials.">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <p class="brand"><a href="/">Shree Stationery</a></p>
+      <p class="tagline">School • Office • Art</p>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="#catalogue">Catalogue</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="hero">
+      <div class="wrap">
+        <p class="eyebrow">Since 1998 • Pune</p>
+        <h1>Your corner shop for every page and pen.</h1>
+        <p>Notebooks, writing instruments, art materials and office basics — all in one place.</p>
+        <a class="cta" href="#catalogue">See what’s in stock</a>
+      </div>
+    </div>
+
+    <section class="catalogue-block" aria-labelledby="catalogue-heading">
+      <div class="wrap">
+        <h2 id="catalogue-heading">Catalogue</h2>
+        <p>Browse our range and check availability before you drop by.</p>
+        <section id="catalogue" class="cms-root" aria-label="Product catalogue">
+          <p>The product catalogue needs JavaScript. If it does not appear, please call us on 00000 00000.</p>
+        </section>
+        <link rel="stylesheet" href="/cms/styles/cms.css">
+        <script type="module">
+          import { mountCatalogue } from "/cms/cms.js";
+          mountCatalogue(document.getElementById("catalogue"));
+        </script>
+      </div>
+    </section>
+
+    <section id="about" class="about-block">
+      <div class="wrap">
+        <h2>About Shree Stationery</h2>
+        <p>We are a local stationery shop near FC Road, Pune, helping students, artists and offices find the right supplies at honest prices.</p>
+        <p>Our catalogue shows what is available today. For bulk orders, give us a call.</p>
+      </div>
+    </section>
+
+    <section id="contact" class="contact-block">
+      <div class="wrap">
+        <h2>Contact</h2>
+        <div class="contact-cards">
+          <div class="contact-card">
+            <h3>Visit</h3>
+            <p>Shop 4, Deccan Corner<br>FC Road, Pune 411004</p>
+          </div>
+          <div class="contact-card">
+            <h3>Call</h3>
+            <p><a href="tel:+910000000001">+91 00000 00001</a></p>
+          </div>
+          <div class="contact-card">
+            <h3>Hours</h3>
+            <p>Mon–Sat: 9:30 am – 8:30 pm<br>Sun: closed</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><strong>Shree Stationery</strong> — Pune</p>
+      <p>Fictional demo site for the CMS catalogue module.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Host-owned history state properties (used by Phase 6 history browser tests).
+    (function () {
+      var base = (history.state && typeof history.state === "object") ? history.state : {};
+      var next = {};
+      for (var k in base) { if (Object.prototype.hasOwnProperty.call(base, k)) next[k] = base[k]; }
+      next.cmsDialog = "host-owned";
+      next.__cmsCatalogueV1 = { host: true };
+      next.hostMarker = "shree-stationery";
+      history.replaceState(next, "", location.href);
+    })();
+  </script>
+</body>
+</html>

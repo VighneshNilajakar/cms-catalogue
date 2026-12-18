@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 5   Step: 5.2   Status: done
+Phase: 5   Step: 5.3   Status: done
 Last updated: 2026-12-18   By: OpenCode session (Phase 5 unattended run)
-Summary: Step 5.2 done. Created `sites/sunrise-kirana/index.html`, `sites/sunrise-kirana/assets/site.css`, and `sites/sunrise-kirana/.nojekyll`. Page uses clean conventional host CSS with a light-green theme, header/nav/footer, root-relative paths only, and the exact 5.1 integration contract (container with fallback, `/cms/styles/cms.css` link, module script mounting `#catalogue` via `/cms/cms.js`). Measured 2026-12-18: `npm test` 272 pass / 0 fail, `npm run lint:source` OK (22 files), `npm run lint:css` OK (1 file).
+Summary: Step 5.3 done. Created `sites/shree-stationery/index.html`, `sites/shree-stationery/assets/site.css`, and `sites/shree-stationery/.nojekyll`. Page is visually distinct and includes the 11.8 deliberately aggressive host CSS rules as ordinary rules (no !important) plus host-owned `history.state` properties (`cmsDialog`, `__cmsCatalogueV1`, `hostMarker`) for Phase 6 history tests. Uses the exact 5.1 integration contract and root-relative paths. Measured 2026-12-18: `npm test` 272 pass / 0 fail, `npm run lint:source` OK (22 files), `npm run lint:css` OK (1 file).
 
 ## Next step
-Step 5.3: create `sites/shree-stationery/` host page with the deliberately aggressive host CSS of 11.8 (no !important) and own `history.state` properties for later history browser tests.
+Step 5.4: add isolation browser tests T-ISO-1..5 (11.8) run on both demo sites.
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -19,7 +19,7 @@ Step 5.3: create `sites/shree-stationery/` host page with the deliberately aggre
 | 3 (verify) | `/phase-verify 3` READY 2026-12-18 (`docs/VERIFY-3.md`); architect review of pushed repo pending | 2026-12-18 | unit 150/150, integration 64/64 (`npm test` 214/214), `lint:source` OK (12 files), `lint:css` OK (0 files) | Independent rerun incl. fresh twice-generation byte comparison, s10000 pipeline generation+validate, both-site path-form validates; seed-size reading deviation recorded in VERIFY-3 for architect review. |
 | 4 | steps complete (gate pending) | 2026-12-18 | `npm test` 267/267 after step 4.8 (`lint:source` OK 22 files, `lint:css` OK 1 file) | Steps 4.1–4.8 done: i18n, loader, app/cms, ui, dialog, URL/history, css, browser mount smoke (T-MOUNT). Gate G4 (user views first working catalogue) is a person gate and NOT recorded as passed; `/phase-verify 4` + architect review still required. |
 | 4 (verify) | `/phase-verify 4` audit recorded 2026-12-18 (`docs/VERIFY-4.md`); architect review of pushed repo pending | 2026-12-18 | `npm test` 267 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file) | Independent rerun by auditor; both demo sites validate 0/0. Gate G4 remains MANUAL (person). |
-| 5 | in progress | 2026-12-18 | `npm test` 272/272 after step 5.2 (`lint:source` OK 22 files, `lint:css` OK 1 file) | Steps 5.1–5.2 done (build/vendor/check-vendor + T-VENDOR; sunrise-kirana host page). Steps 5.3–5.6 pending. |
+| 5 | in progress | 2026-12-18 | `npm test` 272/272 after step 5.3 (`lint:source` OK 22 files, `lint:css` OK 1 file) | Steps 5.1–5.3 done (build/vendor/check-vendor + T-VENDOR; both demo site host pages). Steps 5.4–5.6 pending. |
 
 ## AC coverage so far
 - AC-26 (lint part): source lint (step 1.6) + CSS lint (step 1.7) self-tests (T-COMPAT lint part). Feature-check-with-stubbed-globals and manual-device parts pending later phases.
@@ -95,6 +95,7 @@ Already approved by the user (`Instructions.md` 0.2), recorded here per step 0.6
 
 Implementation decisions (inside the freedom Architecture.md leaves):
 
+- **Step 5.3 (shree-stationery site):** files changed `sites/shree-stationery/index.html`, `sites/shree-stationery/assets/site.css`, `sites/shree-stationery/.nojekyll`, this file. Tests 272 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: host-owned history.state properties (`cmsDialog`, `__cmsCatalogueV1`, `hostMarker`) are set via replaceState on load as ordinary host behavior to satisfy 5.3/14.4. Deviations: none. Open questions: none beyond Q1/Q3. Next: step 5.4.
 - **Step 5.2 (sunrise-kirana site):** files changed `sites/sunrise-kirana/index.html`, `sites/sunrise-kirana/assets/site.css`, `sites/sunrise-kirana/.nojekyll`, this file. Tests 272 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: none (content follows 5.1 contract and 11.8/15.1 literally). Deviations: none. Open questions: none beyond Q1/Q3. Next: step 5.3.
 - **Step 5.1 (build/vendor/check-vendor):** files changed `tools/build-cms.mjs`, `tools/vendor.mjs`, `tools/check-vendor.mjs`, `tests/integration/vendor.test.mjs`, `package.json` (build/vendor/test:browser scripts), `cms/dist/**`, `sites/*/cms/**` (vendored copies), this file. Tests 272 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: FILES.sha256 format is `<sha256hex>  <posix-relative-path>` per line sorted, covering every file under `cms/dist/` except `FILES.sha256` itself (includes VERSION); this is the obvious deterministic format since §15.3 specifies only that the file is written and §15.4 requires it to cover vendored files. Deviations: none. Open questions: none beyond Q1/Q3. Next: step 5.2.
 - **Step 4.8 (Mount smoke):** files changed `tests/browser/mount-smoke.html`, `tests/browser/smoke.config.json`, `tests/browser/mount.test.mjs`, this file. Tests 267 pass / 0 fail (incl. T-MOUNT browser smoke); `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-12 smoke page mounts from repo root with a smoke config pointing at `/sites/sunrise-kirana/data/` and the test server maps `/img/` to `sites/sunrise-kirana/img/` so manifest image base resolves (no product changes); this is test harness wiring only. Deviations: none. Open questions: none beyond Q1/Q3. Next: `/phase-verify 4` (new session); Gate G4 pending.
