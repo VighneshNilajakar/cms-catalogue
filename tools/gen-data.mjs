@@ -468,6 +468,113 @@ export function minimalConfigDoc() {
   return { schemaVersion: 1, paths: { data: "/data/", imageOrigins: [] } };
 }
 
+// ---- Performance sets (step 3.4, 14.1): --count for s500/s5000/s10000
+// with realistic text (varied vocabulary, a description on most records,
+// roughly 400 B raw per catalogue record so size measurements are not
+// flattered by repetition), and s10001 which the validator must reject
+// (CR-05). Perf sets are generated into build/ and never committed.
+
+const PERF_TAXONOMY = {
+  schemaVersion: 1,
+  categories: [
+    { id: "staples", name: "Staples", parent: null, order: 10 },
+    { id: "snacks", name: "Snacks", parent: null, order: 20 },
+    { id: "biscuits", name: "Biscuits", parent: "snacks", order: 21 },
+    { id: "namkeen", name: "Namkeen and chips", parent: "snacks", order: 22 },
+    { id: "sweets", name: "Sweets", parent: null, order: 30 },
+    { id: "beverages", name: "Beverages", parent: null, order: 40 },
+    { id: "personal-care", name: "Personal care", parent: null, order: 50 },
+    { id: "household", name: "Household", parent: null, order: 60 },
+  ],
+  attributeDefs: [
+    { key: "pack_size", label: "Pack size", type: "text", showOnCard: true },
+    { key: "veg", label: "Vegetarian", type: "bool" },
+    { key: "shelf_life_days", label: "Shelf life", type: "number", unit: "days" },
+  ],
+};
+
+const PERF_BRANDS = [
+  "Harvest Gold", "Meena", "PureKart", "Annapurna", "FreshNest", "DailyBite", "Kesar", "Sunrise",
+  "GreenLeaf", "Golden Grain", "Tulsi", "Malabar", "Coromandel", "Vazhikaatti", "Narmada", "Godavari",
+  "Aahar", "Suguna", "Varsha", "Padma", "Kumkum", "Saptagiri", "Nilgiri", "Marigold",
+];
+
+const PERF_ITEMS = {
+  staples: ["Toor Dal", "Basmati Rice", "Whole Wheat Atta", "Moong Dal", "Refined Sugar", "Iodised Salt", "Turmeric Powder", "Red Chilli Powder", "Flattened Rice", "Semolina Rava", "Coriander Powder", "Garam Masala"],
+  biscuits: ["Glucose Biscuits", "Ginger Biscuits", "Cream Crackers", "Digestive Biscuits", "Chocolate Chip Cookies", "Oat Cookies", "Rusk Pack", "Tea Rusk"],
+  namkeen: ["Salted Chips", "Masala Peanuts", "Roasted Makhana", "Spicy Mixture", "Banana Chips", "Aloo Bhujia", "Corn Rings", "Murukku Sticks"],
+  sweets: ["Milk Toffee", "Kaju Katli", "Mysore Pak", "Jalebi Mix", "Assorted Toffees", "Coconut Barfi", "Til Chikki", "Fruit Jelly Cups"],
+  beverages: ["Filter Coffee Powder", "Masala Tea Leaves", "Instant Coffee", "Green Tea Bags", "Malt Health Drink", "Lemon Juice Concentrate", "Cold Coffee Mix", "Herbal Tea Blend"],
+  "personal-care": ["Bath Soap", "Herbal Shampoo", "Toothpaste", "Hand Wash Liquid", "Face Wash Gel", "Hair Oil", "Body Lotion", "Shaving Cream"],
+  household: ["Dishwash Gel", "Floor Cleaner", "Detergent Powder", "Steel Scrub Pads", "Garbage Bags", "Mop Refill", "Air Freshener", "Glass Cleaner"],
+};
+
+const PERF_PACKS = ["100 g", "200 g", "250 g", "400 g", "500 g", "750 g", "1 kg", "2 kg", "90 ml", "200 ml", "500 ml", "1 L", "12 pc", "pack of 6"];
+
+const PERF_DESC_OPENERS = [
+  "A trusted everyday essential for family meals",
+  "Carefully sourced and hygienically packed to keep freshness locked in from our shelves to your kitchen",
+  "Popular across neighbourhood homes for its consistent quality and honest pricing",
+  "Made with time-tested recipes that generations of home cooks rely on",
+  "Sealed at peak freshness and checked twice before it reaches the store counter",
+  "A staple that disappears quickly from shelves once word spreads about its taste",
+];
+
+const PERF_DESC_DETAILS = [
+  "the pack reseals neatly so the contents stay crisp between uses",
+  "it pairs well with both quick weekday cooking and slow weekend recipes",
+  "our regulars reorder it whenever the monthly ration list is drawn up",
+  "the texture and aroma hold up even after weeks in a kitchen shelf jar",
+  "it is a sensible choice for families watching both flavour and value",
+  "shopkeepers recommend it to anyone building a first pantry from scratch",
+  "it keeps well in an airtight container away from moisture and sunlight",
+  "children and grandparents alike reach for it without needing a second invitation",
+];
+
+export function perfLabel(count) {
+  return `s${count}`;
+}
+
+export function buildPerfDataset(count, { seed = "perf" } = {}) {
+  if (!Number.isInteger(count) || count < 1) throw new Error(`buildPerfDataset: count must be a positive integer, got ${count}`);
+  const rng = createRng(`perf-${count}-${seed}`);
+  const specs = placeholderSpecsForSite("sunrise-kirana");
+  const categories = Object.keys(PERF_ITEMS);
+  const products = [];
+  const items = {};
+  for (let i = 1; i <= count; i++) {
+    const id = `p_${String(i).padStart(4, "0")}`;
+    const category = rng.pick(categories);
+    const itemIndex = rng.int(0, PERF_ITEMS[category].length - 1);
+    const item = PERF_ITEMS[category][itemIndex];
+    const brand = rng.pick(PERF_BRANDS);
+    const pack = rng.pick(PERF_PACKS);
+    const product = { id, name: `${brand} ${item} ${pack}`, brand, category, attrs: { pack_size: pack } };
+    if (rng.chance(0.9)) {
+      const sentences = [`${rng.pick(PERF_DESC_OPENERS)} — ${rng.pick(PERF_DESC_DETAILS)}.`, `${rng.pick(PERF_DESC_OPENERS)}.`];
+      product.desc = sentences.join(" ");
+    }
+    if (["staples", "biscuits", "namkeen", "sweets", "beverages"].includes(category) && rng.chance(0.9)) {
+      product.attrs.veg = rng.chance(0.92);
+    }
+    if (rng.chance(0.6)) product.attrs.shelf_life_days = rng.int(30, 720);
+    if (rng.chance(0.08)) product.unit = rng.pick(["kg", "g", "ml", "pc", "dozen"]);
+    if (rng.chance(0.1)) product.family = `fam_${category.replace("-", "_")}_${itemIndex}`;
+    if (rng.chance(0.6)) product.image = { id: specs[rng.int(0, specs.length - 1)].id };
+    products.push(product);
+    const r = rng.next();
+    const status = r < 0.85 ? "in" : r < 0.93 ? "low" : r < 0.98 ? "avail" : null;
+    if (status) items[id] = { price: rng.int(100, 200000) / 100, a: status };
+  }
+  return {
+    taxonomy: cloneDoc(PERF_TAXONOMY),
+    catalog: { schemaVersion: 1, products },
+    stock: { schemaVersion: 1, items },
+    imageSpecs: specs,
+    businessId: `perf-${perfLabel(count)}`,
+  };
+}
+
 const SITE_NAMES = ["sunrise-kirana", "shree-stationery"];
 
 function parseArgs(argv) {
@@ -490,23 +597,38 @@ async function main(argv) {
     opts = parseArgs(argv);
   } catch (e) {
     console.error(`gen-data: ${e.message}`);
-    console.error("usage: node tools/gen-data.mjs --site <name> [--out <dir>] [--seed <n>] [--last-sync-at <iso>] [--published-at <iso>] [--dataset-version <n>] [--business-id <id>] [--currency <code>] [--tamper <hash|count|orphan>] [--staging <dir>]");
+    console.error("usage: node tools/gen-data.mjs --site <name> | --count <n> [--out <dir>] [--seed <n>] [--last-sync-at <iso>] [--published-at <iso>] [--dataset-version <n>] [--business-id <id>] [--currency <code>] [--tamper <hash|count|orphan>] [--staging <dir>]");
     process.exit(2);
   }
-  const site = opts.site;
-  if (!site || !SITE_NAMES.includes(site)) {
-    console.error("gen-data: --site is required and must be sunrise-kirana or shree-stationery");
+  let label;
+  let dataset;
+  let configBytes = null;
+  let defaultOut;
+  let defaultStaging;
+  if (opts.count !== undefined) {
+    const count = Number(opts.count);
+    if (!Number.isInteger(count) || count < 1) {
+      console.error(`gen-data: --count must be a positive integer, got ${opts.count}`);
+      process.exit(2);
+    }
+    label = perfLabel(count);
+    dataset = buildPerfDataset(count, { seed: opts.seed ?? "perf" });
+    defaultOut = join(REPO_ROOT, "build", "perf", label);
+    defaultStaging = join(REPO_ROOT, "build", "staging", label);
+  } else if (opts.site && SITE_NAMES.includes(opts.site)) {
+    label = opts.site;
+    dataset = buildSiteDataset(label);
+    const sourceConfig = join(REPO_ROOT, "sites", label, "config", "site.config.json");
+    configBytes = existsSync(sourceConfig) ? readFileSync(sourceConfig) : null;
+    defaultOut = join(REPO_ROOT, "sites", label);
+    defaultStaging = join(REPO_ROOT, "build", "staging", label);
+  } else {
+    console.error("gen-data: exactly one mode is required: --site <sunrise-kirana|shree-stationery> or --count <n>");
     process.exit(2);
   }
-  const dataset = buildSiteDataset(site);
-  // The seed is accepted for CLI symmetry with the perf sets (3.4); the
-  // built-in seed builders are fixed lists whose order the rng may shuffle
-  // in later steps without changing the generated bytes (canonical sort).
-  void createRng(opts.seed ?? site);
-  const sourceConfig = join(REPO_ROOT, "sites", site, "config", "site.config.json");
-  const configBytes = existsSync(sourceConfig) ? readFileSync(sourceConfig) : null;
-  const destRoot = resolve(opts.out ?? join(REPO_ROOT, "sites", site));
-  const stagingRoot = resolve(opts.staging ?? join(REPO_ROOT, "build", "staging", site));
+  const destRoot = resolve(opts.out ?? defaultOut);
+  const stagingRoot = resolve(opts.staging ?? defaultStaging);
+  const site = label;
   try {
     const result = await generateFromDocs({
       destRoot,

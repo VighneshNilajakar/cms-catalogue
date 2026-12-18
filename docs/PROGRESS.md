@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 3   Step: 3.3   Status: done
+Phase: 3   Step: 3.4   Status: done
 Last updated: 2026-12-18   By: OpenCode session (Phase 3 unattended run)
-Summary: Step 3.3 done. Dummy images verified per 10.7: each demo site stores exactly 12 placeholder ids (flat-colour SVG tiles with a large initial, site palettes) at the manifest widths 300 and 800 as square WebP (24 files per site); ids recompute from SVG text + "|profile:v1" (10.1) and committed bytes equal fresh deterministic renders. One image is shared by five products and stored once (E-22); several products per site deliberately have no image (E-07, letter tile at runtime); no invalid image ids exist in demo data (scenario-only, step 3.5). Scaffold `.gitkeep` files removed from the now-populated `sites/*/{config,data,img}/` directories. Measured 2026-12-18: `npm test` 198 pass / 0 fail, `lint:source` OK (12 files), `lint:css` OK (0 files).
+Summary: Step 3.4 done. `tools/gen-data.mjs --count <n>` builds deterministic perf sets with realistic text (24 brands, per-category items, varied descriptions on ~90% of records, declared attrs, shared placeholder pool). Generated into `build/perf/` (gitignored, never committed): s5000 and s10000 publish through the staged pipeline and pass `validate` with 0 errors/0 warnings; s10001 fails validation (SCHEMA maxItems/count maximum + CR-05), exits 1, publishes nothing, staging retained under `build/staging/s10001`. Measured 2026-12-18: s5000 catalogue raw 1,913,262 B / gzip 135,339 B; s10000 raw 3,852,041 B / gzip 270,224 B (~385 B/record). `npm test` 202 pass / 0 fail, `lint:source` OK (12 files), `lint:css` OK (0 files).
 
 ## Next step
-Step 3.4: performance sets — `--count` for s500/s5000/s10000 with realistic text (14.1) and s10001 which the validator must reject (CR-05), generated into `build/`, never committed. Files: `tools/gen-data.mjs` perf builder, perf tests.
+Step 3.5: scenarios (14.8) — every `fixtures/scenarios/*` folder via `gen-data --scenario <name>`, generated from the valid seed so hashes stay consistent; deliberately invalid ones labelled and never validator inputs. Files: scenario builder in `tools/gen-data.mjs`, `fixtures/scenarios/`, scenario tests.
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -15,7 +15,7 @@ Step 3.4: performance sets — `--count` for s500/s5000/s10000 with realistic te
 | 1 | complete (G1) | 2026-12-14 | unit 19/19, integration: validate 20/20, lint-source 5/5, lint-css 4/4, vendor-lib 5/5 (`npm test` 53/53) | Steps 1.1–1.9 done: schemas, hashing, fixtures, validator (T-VALIDATE-*), both lints (T-COMPAT lint part), vendored MiniSearch (T-MINISEARCH/T-DEPS), contract summary doc. Gate G1 reached. |
 | 2 | exit check PASS 2026-12-18; gate pending (`/phase-verify 2` + architect review, Automation override) | 2026-12-18 | unit 146/146, integration 34/34 (`npm test` 180/180), browser n/a | Steps 2.1–2.12 done: contract, config, guards, format, i18n, images, freshness, dataset, search, query, state (T-URL-*), architecture rules R1–R7 (T-ARCH). Phase 2 exit result and AC map below. Line-ending renormalisation changed no tracked files. Phase 3 not started. |
 | 2 (verify) | `/phase-verify 2` READY 2026-12-18 (`docs/VERIFY-2.md`); architect review of pushed repo pending | 2026-12-18 | unit 146/146, integration 34/34 (`npm test` 180/180), `lint:source` OK (12 files), `lint:css` OK (0 files) | Independent rerun; workflow-history deviation (bulk pre-automation commits, no `phase-1-ready` tag) recorded in VERIFY-2 for architect review. |
-| 3 | in progress | 2026-12-18 | `npm test` 198/198 after step 3.3 | Steps 3.1–3.3 done (generator core, seed datasets, dummy images). Steps 3.4–3.6 pending. |
+| 3 | in progress | 2026-12-18 | `npm test` 202/202 after step 3.4 | Steps 3.1–3.4 done (generator core, seeds, images, perf sets). Steps 3.5–3.6 pending. |
 
 ## AC coverage so far
 - AC-26 (lint part): source lint (step 1.6) + CSS lint (step 1.7) self-tests (T-COMPAT lint part). Feature-check-with-stubbed-globals and manual-device parts pending later phases.
@@ -36,6 +36,7 @@ Step 3.4: performance sets — `--count` for s500/s5000/s10000 with realistic te
 - Step 3.1 (generator core): T-GEN core in `tests/integration/gen-data.test.mjs` + rng unit tests in `tests/unit/rng.test.mjs` cover the generator/validator part of AC-36 at core scope (staged candidate incl. manifest validated before publish; broken candidates publish nothing; manifest last; retention; byte-identical reruns). Seed/perf/scenario/serve parts are steps 3.2–3.6.
 - Step 3.2 (seed datasets): `tests/integration/gen-seed.test.mjs` asserts both committed demo sites validate (0 errors/0 warnings), hold 60 products each, embed the valid 17.1 demo cases, and exclude every scenario-only case (data part of AC-03/AC-11/AC-20 support; UI rendering is Phase 4).
 - Step 3.3 (images): `tests/integration/gen-images.test.mjs` asserts 12 square WebP placeholders per demo site at 300/800 with 10.1 ids, byte-identical fresh renders, E-22 storage de-duplication and E-07 imageless products (AC-20/AC-21 generator part; runtime fallback UI is Phase 4).
+- Step 3.4 (perf sets): `tests/integration/gen-perf.test.mjs` asserts deterministic realistic generation (~385 B/record measured at s10000, descriptions on >=85% of records), s500 publish+validate, and CR-05 rejection of s10001 with nothing published (AC-19 validator part; load/render at 10,000 is Phase 6 T-LIMIT-10000).
 
 ### Phase 2 exit result (2026-12-18, measured)
 - Green unit suite and lint: PASS — `npm test` 180 pass / 0 fail (unit 146/146, integration 34/34); `lint:source` OK (12 files); `lint:css` OK (0 files).
