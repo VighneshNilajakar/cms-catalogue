@@ -1,0 +1,8 @@
+# Line endings are fixed so content hashes (CR-01) are identical on every machine.
+* text=auto eol=lf
+# Contract data is hashed byte-for-byte: never convert it.
+sites/**/data/** -text
+cms/src/vendor/** -text
+*.webp binary
+*.png binary
+*.jpg binary

@@ -6,6 +6,7 @@
   "snapshots": true,
   // V2 permission rules (https://opencode.ai/docs/permissions/): last matching rule wins,
   // no match means "ask", and a shell pattern ending in " *" also matches the bare command.
+  // Commits and pushes are made ONLY by `node tools/commit-step.mjs` (gate, commit, push).
   "permissions": [
     { "action": "read", "resource": "*", "effect": "allow" },
     { "action": "edit", "resource": "*", "effect": "allow" },
@@ -20,21 +21,37 @@
     { "action": "shell", "resource": "npm install *", "effect": "ask" },
     { "action": "shell", "resource": "npm i *", "effect": "ask" },
     { "action": "shell", "resource": "npm add *", "effect": "ask" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "dir *", "effect": "allow" },
+    { "action": "shell", "resource": "mkdir *", "effect": "allow" },
+    { "action": "shell", "resource": "cat *", "effect": "allow" },
+    { "action": "shell", "resource": "type *", "effect": "allow" },
+    { "action": "shell", "resource": "echo *", "effect": "allow" },
+    { "action": "shell", "resource": "pwd *", "effect": "allow" },
     { "action": "shell", "resource": "git status *", "effect": "allow" },
     { "action": "shell", "resource": "git diff *", "effect": "allow" },
     { "action": "shell", "resource": "git log *", "effect": "allow" },
     { "action": "shell", "resource": "git add *", "effect": "allow" },
-    { "action": "shell", "resource": "git commit *", "effect": "allow" },
-    { "action": "shell", "resource": "git push *", "effect": "ask" },
-    { "action": "shell", "resource": "git reset *", "effect": "ask" },
-    { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "git commit *", "effect": "deny" },
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "git tag *", "effect": "deny" },
+    { "action": "shell", "resource": "git reset *", "effect": "deny" },
+    { "action": "shell", "resource": "git clean *", "effect": "deny" },
+    { "action": "shell", "resource": "git rebase *", "effect": "deny" },
+    { "action": "shell", "resource": "git checkout *", "effect": "ask" },
+    { "action": "shell", "resource": "git restore *", "effect": "ask" },
+    { "action": "shell", "resource": "git stash *", "effect": "ask" },
     { "action": "shell", "resource": "rm *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -rf build", "effect": "allow" },
+    { "action": "shell", "resource": "rm -rf build/*", "effect": "allow" },
     { "action": "shell", "resource": "curl *", "effect": "deny" },
     { "action": "shell", "resource": "wget *", "effect": "deny" },
     { "action": "shell", "resource": "sudo *", "effect": "deny" }
   ],
   // Hard deny that no rule or saved approval can override.
   "policies": [
-    { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" }
+    { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git commit *", "effect": "deny" }
   ]
 }
