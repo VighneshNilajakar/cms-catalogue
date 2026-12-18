@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sunrise Kirana — Fresh groceries every day</title>
+  <meta name="description" content="Sunrise Kirana, your neighbourhood grocery in Bengaluru. Browse our catalogue for staples, snacks and daily essentials.">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <div class="site-brand">
+        <p class="site-brand__name">Sunrise Kirana</p>
+        <p class="site-brand__tag">Fresh groceries, fair prices</p>
+      </div>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#catalogue">Catalogue</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__inner">
+        <p class="hero__eyebrow">Neighbourhood grocery • Bengaluru</p>
+        <h1 id="hero-title">Everyday essentials, close to home.</h1>
+        <p class="hero__lead">From morning staples to evening snacks, find what you need and check what is in stock before you visit.</p>
+        <a class="hero__cta" href="#catalogue">Browse the catalogue</a>
+      </div>
+    </section>
+
+    <section class="catalogue-section" aria-labelledby="catalogue-heading">
+      <div class="catalogue-section__inner">
+        <p class="section-eyebrow">Our products</p>
+        <h2 id="catalogue-heading">Product catalogue</h2>
+        <p class="section-lead">Search by name or brand, filter by category, and see today’s availability.</p>
+        <section id="catalogue" class="cms-root" aria-label="Product catalogue">
+          <p>The product catalogue needs JavaScript. If it does not appear, please call us on 00000 00000.</p>
+        </section>
+        <link rel="stylesheet" href="/cms/styles/cms.css">
+        <script type="module">
+          import { mountCatalogue } from "/cms/cms.js";
+          mountCatalogue(document.getElementById("catalogue"));
+        </script>
+      </div>
+    </section>
+
+    <section id="about" class="info-section" aria-labelledby="about-heading">
+      <div class="info-section__inner">
+        <p class="section-eyebrow">About us</p>
+        <h2 id="about-heading">A small shop with everyday care</h2>
+        <p>Sunrise Kirana is a family-run neighbourhood store serving the JP Nagar community. We stock staples, snacks, household essentials and local favourites, with prices you can trust.</p>
+      </div>
+    </section>
+
+    <section id="contact" class="contact-section" aria-labelledby="contact-heading">
+      <div class="contact-section__inner">
+        <p class="section-eyebrow">Visit or call</p>
+        <h2 id="contact-heading">Contact</h2>
+        <div class="contact-grid">
+          <div>
+            <h3>Address</h3>
+            <p>12, 7th Cross, JP Nagar<br>Bengaluru, Karnataka 560078</p>
+          </div>
+          <div>
+            <h3>Hours</h3>
+            <p>Monday – Saturday: 7:00 am – 9:30 pm<br>Sunday: 8:00 am – 1:00 pm</p>
+          </div>
+          <div>
+            <h3>Phone</h3>
+            <p><a href="tel:+910000000000">+91 00000 00000</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <p><strong>Sunrise Kirana</strong> — Fresh groceries, fair prices.</p>
+      <p class="site-footer__note">© 2026 Sunrise Kirana. A fictional demo site.</p>
+    </div>
+  </footer>
+</body>
+</html>

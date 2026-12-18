@@ -1,0 +1,246 @@
+/* Sunrise Kirana host styles (conventional, light-green theme). */
+:root {
+  --sk-green: #2f7a4f;
+  --sk-green-dark: #245f3e;
+  --sk-green-pale: #eef7f1;
+  --sk-sand: #faf8f3;
+  --sk-text: #24312a;
+  --sk-muted: #5f6f66;
+  --sk-line: #d9e5dc;
+  --sk-max: 1120px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+  color: var(--sk-text);
+  background: var(--sk-sand);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--sk-green-dark);
+}
+
+h1, h2, h3, p {
+  margin-top: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+}
+
+.skip-link:focus {
+  left: 12px;
+  top: 12px;
+  background: #fff;
+  padding: 8px 12px;
+  border: 2px solid var(--sk-green);
+  border-radius: 4px;
+  z-index: 1000;
+}
+
+.site-header {
+  background: #fff;
+  border-bottom: 1px solid var(--sk-line);
+}
+
+.site-header__inner {
+  max-width: var(--sk-max);
+  margin: 0 auto;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.site-brand__name {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--sk-green-dark);
+  line-height: 1.1;
+}
+
+.site-brand__tag {
+  margin: 4px 0 0;
+  color: var(--sk-muted);
+  font-size: 0.95rem;
+}
+
+.site-nav {
+  display: flex;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+}
+
+.site-nav a {
+  text-decoration: none;
+  font-weight: 600;
+  padding: 6px 0;
+}
+
+.site-nav a:hover,
+.site-nav a:focus {
+  text-decoration: underline;
+}
+
+.hero {
+  background: linear-gradient(180deg, var(--sk-green-pale) 0%, var(--sk-sand) 100%);
+  border-bottom: 1px solid var(--sk-line);
+}
+
+.hero__inner {
+  max-width: var(--sk-max);
+  margin: 0 auto;
+  padding: 48px 20px 40px;
+}
+
+.hero__eyebrow,
+.section-eyebrow {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sk-green);
+}
+
+.hero h1 {
+  margin: 0 0 14px;
+  font-size: 2.2rem;
+  line-height: 1.15;
+  max-width: 700px;
+  color: #1f2e25;
+}
+
+.hero__lead {
+  margin: 0 0 22px;
+  max-width: 640px;
+  font-size: 1.1rem;
+  color: var(--sk-muted);
+}
+
+.hero__cta {
+  display: inline-block;
+  background: var(--sk-green);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  padding: 12px 20px;
+  border-radius: 6px;
+}
+
+.hero__cta:hover,
+.hero__cta:focus {
+  background: var(--sk-green-dark);
+}
+
+.catalogue-section {
+  padding: 0;
+}
+
+.catalogue-section__inner {
+  max-width: var(--sk-max);
+  margin: 0 auto;
+  padding: 40px 20px 32px;
+}
+
+.catalogue-section h2,
+.info-section h2,
+.contact-section h2 {
+  margin: 0 0 10px;
+  font-size: 1.8rem;
+  color: #1f2e25;
+}
+
+.section-lead {
+  margin: 0 0 20px;
+  color: var(--sk-muted);
+  max-width: 640px;
+}
+
+.info-section {
+  background: #fff;
+  border-top: 1px solid var(--sk-line);
+  border-bottom: 1px solid var(--sk-line);
+}
+
+.info-section__inner,
+.contact-section__inner {
+  max-width: var(--sk-max);
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.info-section p:last-child {
+  margin-bottom: 0;
+  max-width: 700px;
+  color: var(--sk-muted);
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.contact-grid h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  color: #1f2e25;
+}
+
+.contact-grid p {
+  margin: 0;
+  color: var(--sk-muted);
+}
+
+.site-footer {
+  background: #1f3328;
+  color: #e7efe9;
+}
+
+.site-footer__inner {
+  max-width: var(--sk-max);
+  margin: 0 auto;
+  padding: 28px 20px;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer__note {
+  margin-top: 8px;
+  color: #c4d6cb;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .hero h1 {
+    font-size: 1.8rem;
+  }
+
+  .catalogue-section h2,
+  .info-section h2,
+  .contact-section h2 {
+    font-size: 1.5rem;
+  }
+}
