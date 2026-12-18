@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "paths": { "data": "/data/", "imageOrigins": [] },
+  "ui": {
+    "businessName": "Shree Stationery",
+    "locale": "en-IN",
+    "defaultLang": "en",
+    "timezone": "Asia/Kolkata",
+    "showBrand": true,
+    "showAvailabilityBadge": true,
+    "theme": {
+      "primary": "#1a365d", "accent": "#dd6b20", "bg": "#ffffff", "surface": "#f7fafc",
+      "text": "#171923", "muted": "#61656d", "border": "#d9dee6", "radius": "8px", "gap": "10px",
+      "font": "Georgia, 'Times New Roman', serif"
+    }
+  },
+  "search": { "debounceMs": 150 },
+  "catalogue": { "pageSize": 20, "defaultSort": "name" },
+  "behaviour": { "staleAfterHours": 36, "lockPageScroll": true, "updateCheckMinutes": 30 },
+  "features": { "whatsappOrder": false }
+}

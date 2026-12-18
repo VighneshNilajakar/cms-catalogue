@@ -256,8 +256,10 @@ export async function generateFromDocs({
   return { manifest, stagingRoot, destRoot, written, validationOutput: validation.output };
 }
 
-// ---- Minimal built-in seed (step 3.1). Step 3.2 replaces these builders
-// with the full 60-product seed datasets plus the demo edge cases of 17.1.
+// ---- Seed datasets (step 3.2): 60 catalogue products per demo site with
+// the valid demo edge cases of 17.1 embedded. Scenario-only cases (E-08,
+// E-12, E-13, E-19, E-25, E-26) are deliberately absent: demo data must
+// pass the pre-publication validator. All names are fictional.
 
 const KIRANA_TAXONOMY = {
   schemaVersion: 1,
@@ -267,6 +269,10 @@ const KIRANA_TAXONOMY = {
     { id: "biscuits", name: "Biscuits", parent: "snacks", order: 21 },
     { id: "namkeen", name: "Namkeen and chips", parent: "snacks", order: 22 },
     { id: "sweets", name: "Sweets", parent: null, order: 30 },
+    { id: "beverages", name: "Beverages", parent: null, order: 40 },
+    { id: "personal-care", name: "Personal care", parent: null, order: 50 },
+    { id: "household", name: "Household", parent: null, order: 60 },
+    { id: "festive-hampers", name: "Festive hampers", parent: null, order: 70 },
   ],
   attributeDefs: [
     { key: "pack_size", label: "Pack size", type: "text", showOnCard: true },
@@ -280,68 +286,177 @@ const STATIONERY_TAXONOMY = {
   categories: [
     { id: "writing", name: "Writing", parent: null, order: 10 },
     { id: "pens", name: "Pens and pencils", parent: "writing", order: 11 },
+    { id: "pencils", name: "Pencils and colours", parent: "writing", order: 12 },
     { id: "notebooks", name: "Notebooks and paper", parent: null, order: 20 },
+    { id: "registers", name: "Registers", parent: "notebooks", order: 21 },
     { id: "art", name: "Art supplies", parent: null, order: 30 },
+    { id: "office", name: "Office supplies", parent: null, order: 40 },
+    { id: "school", name: "School essentials", parent: null, order: 50 },
+    { id: "gift-wrapping", name: "Gift wrapping", parent: null, order: 60 },
   ],
   attributeDefs: [
     { key: "pack_size", label: "Pack size", type: "text", showOnCard: true },
     { key: "pages", label: "Pages", type: "number" },
+    { key: "ink_colour", label: "Ink colour", type: "text" },
   ],
 };
 
+// 12 placeholder specs per site (10.7), site-tinted palettes. Products are
+// assigned spec indexes; five products share spec 0 (E-22).
 export function placeholderSpecsForSite(siteName) {
-  void siteName;
-  return [
-    placeholderSpec({ letter: "S", bg: "#1b6e3c" }),
-    placeholderSpec({ letter: "B", bg: "#2b6cb0" }),
-    placeholderSpec({ letter: "N", bg: "#b7791f" }),
-  ];
+  const palettes = {
+    "sunrise-kirana": {
+      letters: ["S", "B", "N", "T", "M", "R", "G", "P", "C", "D", "F", "H"],
+      bgs: ["#1b6e3c", "#2b6cb0", "#b7791f", "#975a16", "#276749", "#9b2c2c", "#2c5282", "#6b46c1", "#285e61", "#744210", "#702459", "#234e52"],
+    },
+    "shree-stationery": {
+      letters: ["S", "P", "N", "E", "A", "C", "W", "O", "R", "G", "D", "F"],
+      bgs: ["#1a365d", "#2a4365", "#2c5282", "#276749", "#975a16", "#9b2c2c", "#6b46c1", "#285e61", "#b7791f", "#702459", "#742a2a", "#234e52"],
+    },
+  };
+  const palette = palettes[siteName];
+  if (!palette) throw new Error(`unknown site for placeholder specs: ${siteName}`);
+  return palette.letters.map((letter, i) => placeholderSpec({ letter, bg: palette.bgs[i] }));
+}
+
+function createSeedAccumulator(specs) {
+  const products = [];
+  const items = {};
+  let seq = 0;
+  function add(fields, stockEntry = null) {
+    const { _spec, _alt, ...rest } = fields;
+    seq += 1;
+    const id = `p_${String(seq).padStart(4, "0")}`;
+    const product = { id, ...rest };
+    if (_spec !== undefined) product.image = { id: specs[_spec].id, ...(_alt ? { alt: _alt } : {}) };
+    products.push(product);
+    if (stockEntry) items[id] = stockEntry;
+    return product;
+  }
+  return { products, items, add };
+}
+
+function hundredCharName(sentence) {
+  let name = sentence;
+  while (name.length < 100) name += " Special";
+  return name.slice(0, 100);
+}
+
+function pickStatus(rng) {
+  const r = rng.next();
+  if (r < 0.6) return "in";
+  if (r < 0.78) return "low";
+  if (r < 0.9) return "avail";
+  return null; // hidden: no stock entry
 }
 
 export function buildSiteDataset(siteName) {
   const specs = placeholderSpecsForSite(siteName);
+  const rng = createRng(`seed-${siteName}`);
   if (siteName === "sunrise-kirana") {
-    const products = [
-      { id: "p_0101", name: "Sunbite-G Glucose Biscuits", brand: "Sunbite", desc: "Classic glucose biscuits.", category: "biscuits", attrs: { pack_size: "56 g", veg: true, shelf_life_days: 180 }, image: { id: specs[1].id, alt: "Sunbite-G pack" } },
-      { id: "p_0102", name: "Sunbite-G Glucose Biscuits", brand: "Sunbite", desc: "Classic glucose biscuits, family size.", category: "biscuits", attrs: { pack_size: "250 g", veg: true }, image: { id: specs[1].id } },
-      { id: "p_0120", name: "Lena's Salted Chips", brand: "Lena's", category: "namkeen", attrs: { pack_size: "40 g", veg: true }, image: { id: specs[2].id } },
-      { id: "p_0301", name: { en: "Jaggery (loose)", kn: "ಬೆಲ್ಲ (ಬಿಡಿ)", hi: "गुड़ (खुला)" }, category: "staples", unit: "kg", attrs: { veg: true } },
-      { id: "p_0401", name: "Fresh Barfi (made to order)", desc: "Prepared fresh. Ask in the shop for the day's flavours.", category: "sweets", unit: "kg" },
+    const acc = createSeedAccumulator(specs);
+    // Demo edge cases of 17.1 (valid-data subset), ids in insertion order.
+    acc.add({ name: "Turmeric Powder 200 g", brand: "Meena", desc: "Ground turmeric for everyday cooking.", category: "staples", attrs: { pack_size: "200 g", veg: true, shelf_life_days: 365 }, _spec: 1 }, { price: 45, a: "in" }); // E-01
+    acc.add({ name: "Cold-Pressed Mustard Oil 500 ml", brand: "Harvest Gold", desc: "Kachi ghani style mustard oil.", category: "staples", attrs: { pack_size: "500 ml", veg: true }, _spec: 3 }, { price: 145, a: "low" }); // E-02
+    acc.add({ name: "Fresh Barfi (made to order)", desc: "Prepared fresh. Ask in the shop for the day's flavours.", category: "sweets", unit: "kg" }, { price: 450, a: "avail" }); // E-03, E-06-style per-unit
+    acc.add({ name: "Coconut Milk Powder 200 g", brand: "PureKart", desc: "Instant coconut milk powder.", category: "staples", attrs: { pack_size: "200 g", veg: true } }, null); // E-04 hidden (no stock entry)
+    acc.add({ name: "Home Delivery Packing Service", desc: "Packing and doorway delivery help.", category: "household" }, null); // E-05 hidden service
+    acc.add({ name: { en: "Jaggery (loose)", kn: "ಬೆಲ್ಲ (ಬಿಡಿ)", hi: "गुड़ (खुला)", mr: "गुळ (मोकळा)" }, category: "staples", unit: "kg", attrs: { veg: true } }, { price: 62.5, a: "in" }); // E-06 per-kg, E-11 language map, E-07 no image
+    acc.add({ name: "Cold-Pressed Coconut Oil 500 ml", brand: "PureKart", desc: "For cooking and hair care.", category: "staples", attrs: { pack_size: "500 ml", veg: true } }, { price: 210, a: "in" }); // E-07 no image
+    acc.add({ name: hundredCharName("Harvest Gold Premium Mixed Dry Fruits and Nuts Special Gift Pack for Family Festive Celebrations"), brand: "Harvest Gold", desc: "Assorted dry fruits in a gift box.", category: "sweets", attrs: { pack_size: "1 kg", veg: true }, _spec: 4 }, { price: 999, a: "in" }); // E-09
+    acc.add({ name: "Instant Coffee Powder 90 g", brand: "Cafe Azul", desc: "Spray-dried instant coffee.", category: "beverages", attrs: { pack_size: "90 g", veg: true }, _spec: 8 }, { price: 12.5, a: "in" }); // E-10 price 12.5 (Rs 12.50)
+    acc.add({ name: "Mint Candy Single", brand: "DailyBite", desc: "Single mint candy.", category: "sweets", attrs: { pack_size: "1 pc", veg: true }, _spec: 9 }, { price: 0.01, a: "in" }); // E-10 price 0.01
+    acc.add({ name: "Complete Kitchen Grocery Bundle", brand: "Sunrise Kirana", desc: "Monthly kitchen grocery bundle.", category: "household", attrs: { pack_size: "bundle" }, _spec: 10 }, { price: 10000000, a: "in" }); // E-10/E-21 price maximum
+    acc.add({ name: "Sunbite-G Glucose Biscuits", brand: "Sunbite-G", desc: "Classic glucose biscuits.", category: "biscuits", family: "fam_sunbite_g", attrs: { pack_size: "56 g", veg: true, shelf_life_days: 180 }, _spec: 0, _alt: "Sunbite-G pack" }, { price: 5, a: "in" }); // E-15/E-17/E-20/E-22
+    acc.add({ name: "Sunbite-G Glucose Biscuits", brand: "Sunbite-G", desc: "Classic glucose biscuits, family size.", category: "biscuits", family: "fam_sunbite_g", attrs: { pack_size: "250 g", veg: true }, _spec: 0 }, { price: 20, a: "low" }); // E-15/E-22
+    acc.add({ name: "Sunbite-G Glucose Biscuits", brand: "Sunbite-G", desc: "Classic glucose biscuits, large pack.", category: "biscuits", family: "fam_sunbite_g", attrs: { pack_size: "800 g", veg: true }, _spec: 0 }, { price: 60, a: "in" }); // E-15/E-22
+    acc.add({ name: "Lena's Salted Chips", brand: "Lena's", desc: "Crisp salted potato chips.", category: "namkeen", attrs: { pack_size: "40 g", veg: true }, _spec: 0 }, { price: 10, a: "in" }); // E-16/E-22
+    acc.add({ name: "Lena's Spicy Mixture", brand: "Lena's", desc: "Spicy namkeen mixture.", category: "namkeen", attrs: { pack_size: "200 g", veg: true }, _spec: 0 }, { price: 35, a: "in" }); // E-16/E-22 (fifth share of spec 0)
+    acc.add({ name: "Café Mix Instant Coffee 90 g", brand: "Cafe Azul", desc: "Coffee-chicory blend.", category: "beverages", attrs: { pack_size: "90 g", veg: true }, _spec: 2 }, { price: 95, a: "in" }); // E-18 accented name
+    acc.add({ name: "Loose Herbal Tea 100 g", brand: "Meena", desc: "Loose-leaf herbal tea.", attrs: { pack_size: "100 g", veg: true }, _spec: 5 }, { price: 80, a: "in" }); // E-14 no category -> Other
+    acc.add({ name: "Festive Gift Hamper (pre-order)", brand: "Sunrise Kirana", desc: "Festive hampers on pre-order.", category: "festive-hampers", attrs: { pack_size: "1 hamper" } }, null); // E-23 category without eligible products
+    acc.add({ name: "Stone-Ground Whole Wheat Flour 5 kg", brand: "Subhadra Heritage Agro Products and Natural Foods India Private Limited", desc: "Stone-ground atta, 5 kg pack.", category: "staples", attrs: { pack_size: "5 kg", veg: true }, _spec: 6 }, { price: 340, a: "in" }); // E-24 very long brand
+    const brands = ["Sunbite", "Harvest Gold", "Meena", "PureKart", "Annapurna", "FreshNest", "DailyBite", "Kesar"];
+    const items = [
+      { item: "Toor Dal", cat: "staples", pack: "1 kg" }, { item: "Basmati Rice", cat: "staples", pack: "5 kg" },
+      { item: "Whole Wheat Atta", cat: "staples", pack: "10 kg" }, { item: "Moong Dal", cat: "staples", pack: "500 g" },
+      { item: "Refined Sugar", cat: "staples", pack: "1 kg" }, { item: "Iodised Salt", cat: "staples", pack: "1 kg" },
+      { item: "Red Chilli Powder", cat: "staples", pack: "200 g" }, { item: "Flattened Rice Poha", cat: "staples", pack: "500 g" },
+      { item: "Ginger Biscuits", cat: "biscuits", pack: "300 g" }, { item: "Cream Crackers", cat: "biscuits", pack: "200 g" },
+      { item: "Roasted Makhana", cat: "namkeen", pack: "100 g" }, { item: "Masala Peanuts", cat: "namkeen", pack: "200 g" },
+      { item: "Assorted Toffees", cat: "sweets", pack: "250 g" }, { item: "Kaju Katli", cat: "sweets", pack: "500 g" },
+      { item: "Filter Coffee Powder", cat: "beverages", pack: "200 g" }, { item: "Masala Tea Leaves", cat: "beverages", pack: "250 g" },
+      { item: "Bath Soap Sandalwood", cat: "personal-care", pack: "125 g" }, { item: "Herbal Shampoo", cat: "personal-care", pack: "340 ml" },
+      { item: "Dishwash Gel Lemon", cat: "household", pack: "500 ml" }, { item: "Floor Cleaner 1 L", cat: "household", pack: "1 L" },
     ];
+    const descs = ["Everyday family favourite.", "Fresh stock, sealed pack.", "Good value for daily use.", "Popular choice at the neighbourhood store.", "Carefully packed for freshness."];
+    while (acc.products.length < 60) {
+      const picked = rng.pick(items);
+      const brand = rng.pick(brands);
+      const status = pickStatus(rng);
+      const attrs = { pack_size: picked.pack };
+      if (["staples", "biscuits", "namkeen", "sweets", "beverages"].includes(picked.cat)) attrs.veg = rng.chance(0.85);
+      if (rng.chance(0.5)) attrs.shelf_life_days = rng.int(30, 720);
+      const fields = { name: `${brand} ${picked.item} ${picked.pack}`, brand, desc: rng.pick(descs), category: picked.cat, attrs };
+      if (rng.chance(0.65)) fields._spec = rng.int(0, 11);
+      acc.add(fields, status ? { price: rng.int(500, 200000) / 100, a: status } : null);
+    }
     return {
       taxonomy: cloneDoc(KIRANA_TAXONOMY),
-      catalog: { schemaVersion: 1, products },
-      stock: {
-        schemaVersion: 1,
-        items: {
-          p_0101: { price: 5, a: "in" },
-          p_0102: { price: 20, a: "low" },
-          p_0120: { price: 10, a: "in" },
-          p_0301: { price: 62.5, a: "in" },
-          p_0401: { price: 450, a: "avail" },
-        },
-      },
+      catalog: { schemaVersion: 1, products: acc.products },
+      stock: { schemaVersion: 1, items: acc.items },
       imageSpecs: specs,
       businessId: "sunrise-kirana",
     };
   }
   if (siteName === "shree-stationery") {
-    const products = [
-      { id: "p_0101", name: "Shree Gel Pen Blue", brand: "Shree", desc: "Smooth gel pen, 0.7 mm.", category: "pens", attrs: { pack_size: "1 pc" }, image: { id: specs[0].id, alt: "Gel pen" } },
-      { id: "p_0201", name: "A4 Ruled Notebook 200 pages", brand: "Shree", category: "notebooks", attrs: { pages: 200, pack_size: "A4" }, image: { id: specs[1].id } },
-      { id: "p_0301", name: "Colour Pencils 12 shades", brand: "Shree", category: "art", attrs: { pack_size: "12 pc" } },
+    const acc = createSeedAccumulator(specs);
+    acc.add({ name: "Premium Ball Pen Set of 10", brand: "Shree", desc: "Smooth ball pens, blue ink.", category: "pens", attrs: { pack_size: "10 pc", ink_colour: "blue" }, _spec: 1 }, { price: 45, a: "in" }); // E-01
+    acc.add({ name: "Metal Stapler No. 10", brand: "StudyMate", desc: "Metal stapler with steel top.", category: "office", attrs: { pack_size: "1 pc" }, _spec: 7 }, { price: 180, a: "low" }); // E-02
+    acc.add({ name: "Custom Rubber Stamp (made to order)", brand: "Shree", desc: "Rubber stamp made to your text.", category: "office", attrs: { pack_size: "1 pc" } }, { price: 250, a: "avail" }); // E-03
+    acc.add({ name: "Spiral Notebook A5 160 pages", brand: "PaperNest", desc: "Ruled spiral notebook.", category: "notebooks", attrs: { pack_size: "A5", pages: 160 } }, null); // E-04 hidden
+    acc.add({ name: "Lamination Service", desc: "Document lamination, counter service.", category: "office" }, null); // E-05 hidden service
+    acc.add({ name: "A4 Copier Paper Per Ream", brand: "PaperNest", desc: "75 GSM copier paper, 500 sheets.", category: "notebooks", unit: "ream", attrs: { pack_size: "500 sheets" }, _spec: 2 }, { price: 290, a: "in" }); // E-06 per-unit pricing
+    acc.add({ name: "Wooden Ruler 30 cm", brand: "StudyMate", desc: "Wooden scale, 30 cm.", category: "school", attrs: { pack_size: "30 cm" } }, { price: 18, a: "in" }); // E-07 no image
+    acc.add({ name: hundredCharName("Shree Saraswati Premium Handmade Cotton Paper Sketch Notebook Gift Pack for Art Students"), brand: "Shree", desc: "Handmade cotton paper sketch book.", category: "art", attrs: { pack_size: "gift pack", pages: 100 }, _spec: 4 }, { price: 750, a: "in" }); // E-09
+    acc.add({ name: "Gel Pen Refill Blue", brand: "Shree-Pro", desc: "Gel pen refill, blue.", category: "pens", attrs: { pack_size: "1 pc", ink_colour: "blue" }, _spec: 5 }, { price: 12.5, a: "in" }); // E-10 price 12.5
+    acc.add({ name: "Pencil Cap Single", brand: "StudyMate", desc: "Single pencil cap.", category: "pencils", attrs: { pack_size: "1 pc" }, _spec: 9 }, { price: 0.01, a: "in" }); // E-10 price 0.01
+    acc.add({ name: "Complete School Kit Bundle", brand: "Shree Stationery", desc: "Full school-year stationery kit.", category: "school", attrs: { pack_size: "bundle" }, _spec: 10 }, { price: 10000000, a: "in" }); // E-10/E-21
+    acc.add({ name: "Shree-Pro Gel Pen Blue", brand: "Shree-Pro", desc: "Gel pen, blue ink.", category: "pens", family: "fam_shreepro_gel_blue", attrs: { pack_size: "1 pc", ink_colour: "blue" }, _spec: 0, _alt: "Shree-Pro gel pen" }, { price: 15, a: "in" }); // E-15/E-17/E-22
+    acc.add({ name: "Shree-Pro Gel Pen Blue", brand: "Shree-Pro", desc: "Gel pens, blue ink, pack of five.", category: "pens", family: "fam_shreepro_gel_blue", attrs: { pack_size: "5 pc", ink_colour: "blue" }, _spec: 0 }, { price: 65, a: "in" }); // E-15/E-22
+    acc.add({ name: "Shree-Pro Gel Pen Blue", brand: "Shree-Pro", desc: "Gel pens, blue ink, pack of ten.", category: "pens", family: "fam_shreepro_gel_blue", attrs: { pack_size: "10 pc", ink_colour: "blue" }, _spec: 0 }, { price: 120, a: "low" }); // E-15/E-22
+    acc.add({ name: "Mira's Sketch Pens 24 Shades", brand: "Mira's", desc: "Sketch pens in 24 shades.", category: "art", attrs: { pack_size: "24 pc" }, _spec: 0 }, { price: 180, a: "in" }); // E-16/E-22
+    acc.add({ name: "Mira's Colour Pencils 12 Shades", brand: "Mira's", desc: "Colour pencils, 12 shades.", category: "pencils", attrs: { pack_size: "12 pc" }, _spec: 0 }, { price: 95, a: "in" }); // E-16/E-22 (fifth share of spec 0)
+    acc.add({ name: "Café Sketch Notebook", brand: "PaperNest", desc: "Sketch notebook for cafe journalling.", category: "art", attrs: { pack_size: "A5", pages: 120 }, _spec: 3 }, { price: 220, a: "in" }); // E-18 accented name
+    acc.add({ name: "Spare Spiral Binding Rings", brand: "StudyMate", desc: "Pack of spare binding rings.", attrs: { pack_size: "10 pc" }, _spec: 6 }, { price: 40, a: "in" }); // E-14 no category -> Other
+    acc.add({ name: "Gift Wrapping Paper Roll (pre-order)", brand: "Shree Stationery", desc: "Gift wrap rolls on pre-order.", category: "gift-wrapping", attrs: { pack_size: "roll" } }, null); // E-23
+    acc.add({ name: "Recycled A4 Practice Paper 400 sheets", brand: "Shree Saraswati Heritage Paper and Stationery Products India Private Limited", desc: "Recycled practice paper.", category: "notebooks", attrs: { pack_size: "400 sheets", pages: 400 }, _spec: 8 }, { price: 320, a: "in" }); // E-24 very long brand
+    acc.add({ name: { en: "Dust-Free Eraser", kn: "ಧೂಳು-ಮುಕ್ತ ಎರೇಸರ್", hi: "धूल-रहित इरेज़र", mr: "धूळ-मुक्त खोडरबर" }, brand: "StudyMate", desc: "Soft dust-free eraser.", category: "pencils", attrs: { pack_size: "1 pc" } }, { price: 8, a: "in" }); // E-11 language map, E-07 no image
+    const brands = ["Shree", "Shree-Pro", "PaperNest", "StudyMate", "ArtKart", "BrightLeaf", "Campus", "Mira's"];
+    const items = [
+      { item: "Ball Pen Black", cat: "pens", pack: "1 pc", ink: "black" }, { item: "Ball Pen Red", cat: "pens", pack: "1 pc", ink: "red" },
+      { item: "HB Pencils Pack", cat: "pencils", pack: "10 pc" }, { item: "Long Notebook Ruled", cat: "notebooks", pack: "172 pages", pages: 172 },
+      { item: "Attendance Register", cat: "registers", pack: "200 pages", pages: 200 }, { item: "Chart Paper Sheets", cat: "art", pack: "20 pc" },
+      { item: "Water Colour Set", cat: "art", pack: "12 colours" }, { item: "Paper Clips Box", cat: "office", pack: "100 pc" },
+      { item: "Glue Stick", cat: "school", pack: "15 g" }, { item: "Geometry Box", cat: "school", pack: "1 box" },
+      { item: "Sticky Notes Yellow", cat: "office", pack: "100 sheets" }, { item: "Highlighter Pen", cat: "pens", pack: "1 pc", ink: "yellow" },
     ];
+    const descs = ["Everyday school and office favourite.", "Fresh stock at the counter.", "Good value for daily use.", "Popular with students and offices.", "Neatly packed for the new term."];
+    while (acc.products.length < 60) {
+      const picked = rng.pick(items);
+      const brand = rng.pick(brands);
+      const status = pickStatus(rng);
+      const attrs = { pack_size: picked.pack };
+      if (picked.pages) attrs.pages = picked.pages;
+      if (picked.ink) attrs.ink_colour = picked.ink;
+      const fields = { name: `${brand} ${picked.item} ${picked.pack}`, brand, desc: rng.pick(descs), category: picked.cat, attrs };
+      if (rng.chance(0.65)) fields._spec = rng.int(0, 11);
+      acc.add(fields, status ? { price: rng.int(500, 200000) / 100, a: status } : null);
+    }
     return {
       taxonomy: cloneDoc(STATIONERY_TAXONOMY),
-      catalog: { schemaVersion: 1, products },
-      stock: {
-        schemaVersion: 1,
-        items: {
-          p_0101: { price: 15, a: "in" },
-          p_0201: { price: 85, a: "in" },
-          p_0301: { price: 120, a: "low" },
-        },
-      },
+      catalog: { schemaVersion: 1, products: acc.products },
+      stock: { schemaVersion: 1, items: acc.items },
       imageSpecs: specs,
       businessId: "shree-stationery",
     };

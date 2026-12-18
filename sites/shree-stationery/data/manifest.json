@@ -1,0 +1,31 @@
+{
+  "business": {
+    "id": "shree-stationery"
+  },
+  "currency": "INR",
+  "datasetVersion": 1,
+  "files": {
+    "catalog": {
+      "count": 60,
+      "path": "catalog.62e1c444.json"
+    },
+    "stock": {
+      "count": 56,
+      "path": "stock.bacda4c8.json"
+    },
+    "taxonomy": {
+      "path": "taxonomy.ecbb8f06.json"
+    }
+  },
+  "images": {
+    "base": "/img/",
+    "ext": "webp",
+    "widths": [
+      300,
+      800
+    ]
+  },
+  "lastSyncAt": "2026-12-10T22:41:07+05:30",
+  "publishedAt": "2026-12-10T22:43:55+05:30",
+  "schemaVersion": 1
+}
