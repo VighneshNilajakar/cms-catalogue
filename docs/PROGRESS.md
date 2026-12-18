@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 4   Step: 4.6   Status: done
+Phase: 4   Step: 4.7   Status: done
 Last updated: 2026-12-18   By: OpenCode session (Phase 4 unattended run)
-Summary: Step 4.6 done. `cms/src/app.js` wires URL/history (12, 12.3.1, AD-22/58/59): mount reads URL via `parseUrlState` (known eligible ids), normalises invalid/malformed CMS params with `replaceState` only when the URL string actually changes and never during fatal load, opens a valid `cms-product` deep link after first render with no push; search typing/normalisation/controls-close use `replaceState`, category/availability/sort/dialog-open use `pushState`, every call passes current `history.state` unchanged; `popstate` re-derives from URL only (ineligible product removed with `replaceState`); dialog control close removes only `cms-product` with `replaceState`; refresh ineligible-product close removes only `cms-product`; `destroy()` removes only `cms-product` if present (keeps other CMS params/host params/fragment) and never calls `history.back/forward/go`; no History API patching/polling. Measured 2026-12-18: `npm test` 266 pass / 0 fail, `lint:source` OK (22 files), `lint:css` OK (0 files).
+Summary: Step 4.7 done. `cms/src/styles/cms.css` implements section 11: `--cms-*` variables on `.cms-root` only, defensive baseline for CMS-created elements, scoped layout/controls/cards/badges/dialog/focus styles, and the only global rule `html.cms-modal-open { overflow: hidden; }`. No `@import`/`@font-face`/`@keyframes`/bare element selectors; flex+gap avoided (grid gap used) to satisfy the lint rule. Measured 2026-12-18: `npm test` 266 pass / 0 fail, `lint:source` OK (22 files), `lint:css` OK (1 file).
 
 ## Next step
-Step 4.7 (`cms/src/styles/cms.css`, section 11: scoped rules/variables/defensive baseline; only `html.cms-modal-open` global; `npm run lint:css` passes).
+Step 4.8 (Mount smoke test: minimal page under `tests/browser/` mounting against seed data; Playwright test for cards render, no console errors, `destroy()` cleans up; T-MOUNT).
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -17,7 +17,7 @@ Step 4.7 (`cms/src/styles/cms.css`, section 11: scoped rules/variables/defensive
 | 2 (verify) | `/phase-verify 2` READY 2026-12-18 (`docs/VERIFY-2.md`); architect review of pushed repo pending | 2026-12-18 | unit 146/146, integration 34/34 (`npm test` 180/180), `lint:source` OK (12 files), `lint:css` OK (0 files) | Independent rerun; workflow-history deviation (bulk pre-automation commits, no `phase-1-ready` tag) recorded in VERIFY-2 for architect review. |
 | 3 | exit check PASS 2026-12-18; gate pending (`/phase-verify 3` + architect review, Automation override) | 2026-12-18 | `npm test` 214/214, `lint:source` OK (12 files), `lint:css` OK (0 files) | Steps 3.1–3.6 done: generator core (staged validate-then-publish), seed datasets (both validate 0/0), dummy images, perf sets (s10000 validates; s10001 CR-05), scenarios (28 roots as classified), dev server. Phase 4 not started. |
 | 3 (verify) | `/phase-verify 3` READY 2026-12-18 (`docs/VERIFY-3.md`); architect review of pushed repo pending | 2026-12-18 | unit 150/150, integration 64/64 (`npm test` 214/214), `lint:source` OK (12 files), `lint:css` OK (0 files) | Independent rerun incl. fresh twice-generation byte comparison, s10000 pipeline generation+validate, both-site path-form validates; seed-size reading deviation recorded in VERIFY-3 for architect review. |
-| 4 | in progress | 2026-12-18 | `npm test` 266/266 after step 4.6 | Steps 4.1–4.6 done: i18n, loader, app/cms, `ui/*` incl. dialog, URL/history wiring. Gate G4 (`user views first working catalogue`) is a person gate and is NOT recorded as passed. |
+| 4 | in progress | 2026-12-18 | `npm test` 266/266 after step 4.7 | Steps 4.1–4.7 done: i18n, loader, app/cms, `ui/*` incl. dialog, URL/history wiring, `cms.css`. Gate G4 (`user views first working catalogue`) is a person gate and is NOT recorded as passed. |
 
 ## AC coverage so far
 - AC-26 (lint part): source lint (step 1.6) + CSS lint (step 1.7) self-tests (T-COMPAT lint part). Feature-check-with-stubbed-globals and manual-device parts pending later phases.
@@ -91,6 +91,7 @@ Already approved by the user (`Instructions.md` 0.2), recorded here per step 0.6
 
 Implementation decisions (inside the freedom Architecture.md leaves):
 
+- **Step 4.7 (CSS):** files changed `cms/src/styles/cms.css`, this file. Tests 266 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: none. Deviations: none. Flex+gap avoided in favour of grid/margins to satisfy the existing lint rule. Next: step 4.8.
 - **Step 4.6 (URL/history):** files changed `cms/src/app.js`, `tests/integration/url-history.test.mjs`, this file. Tests 266 pass / 0 fail; lints OK. Assumptions: none new. Deviations: none. Open questions: none beyond Q1/Q3. `destroy()` removes only the `cms-product` segment (byte-for-byte keeps other segments) per 12.7/AD-59; `applyUrlState` normalises ineligible/malformed product on popstate via replaceState per 12.4/12.6 (and never during fatal load). Next: step 4.7.
 - **Step 4.5 (Dialog):** files changed `cms/src/ui/dialog.js`, `cms/src/ui/shell.js` (summary `tabindex=-1` focus fallback), `cms/src/app.js`, `tests/helpers/fake-dom.mjs` (`focus()`), `tests/integration/dialog.test.mjs`, this file. Tests 260 pass / 0 fail; lints OK. Assumptions: none new (A-11 implemented via taxonomy declared-keys set passed by app). Deviations: none. Next: step 4.6.
 - **Step 4.4 (UI):** files changed `cms/src/ui/{dom,shell,controls,cards,banner,errors}.js`, `cms/src/app.js`, `tests/integration/ui.test.mjs`, this file. Tests 254 pass / 0 fail; lints OK. ASSUMPTION A-10: the 6.4 display order (categoryOrder → order → name) is applied in `ui/controls.js` from the snapshot taxonomy (dataset `topLevel` stays in taxonomy order as built in step 2.8); chip buttons are reused across renders when the present-status set is unchanged so focus is not lost; cached cards keep their build-time eager/lazy choice. ASSUMPTION A-11: `ui.showUndeclaredAttrs` filtering for the dialog uses the snapshot taxonomy's attributeDefs to distinguish declared keys (dataset attrs carry label=key for undeclared; step 4.5). Card clicks are intercepted but dialog opening lands in step 4.5. Deviations: none. Next: step 4.5.
