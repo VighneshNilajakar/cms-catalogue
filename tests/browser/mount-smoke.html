@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CMS Mount Smoke</title>
+  <link rel="stylesheet" href="/cms/src/styles/cms.css">
+</head>
+<body>
+  <main>
+    <h1>Smoke</h1>
+    <section id="catalogue" class="cms-root">
+      <p>Loading catalogue...</p>
+    </section>
+  </main>
+  <script type="module">
+    import { mountCatalogue } from "/cms/src/cms.js";
+    const container = document.getElementById("catalogue");
+    try {
+      const handle = await mountCatalogue(container, {
+        configUrl: "/tests/browser/smoke.config.json",
+      });
+      window.__cmsHandle = handle;
+      window.__cmsMounted = true;
+      window.__cmsError = null;
+    } catch (error) {
+      window.__cmsMounted = false;
+      window.__cmsError = String(error && error.message ? error.message : error);
+    }
+  </script>
+</body>
+</html>

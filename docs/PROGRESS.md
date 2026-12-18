@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 4   Step: 4.7   Status: done
+Phase: 4   Step: 4.8   Status: done
 Last updated: 2026-12-18   By: OpenCode session (Phase 4 unattended run)
-Summary: Step 4.7 done. `cms/src/styles/cms.css` implements section 11: `--cms-*` variables on `.cms-root` only, defensive baseline for CMS-created elements, scoped layout/controls/cards/badges/dialog/focus styles, and the only global rule `html.cms-modal-open { overflow: hidden; }`. No `@import`/`@font-face`/`@keyframes`/bare element selectors; flex+gap avoided (grid gap used) to satisfy the lint rule. Measured 2026-12-18: `npm test` 266 pass / 0 fail, `lint:source` OK (22 files), `lint:css` OK (1 file).
+Summary: Step 4.8 done. Added `tests/browser/mount-smoke.html` (minimal page mounting CMS source against sunrise-kirana seed data via a smoke config) and `tests/browser/mount.test.mjs` (Playwright/Chromium T-MOUNT): mounts, cards render, summary renders, no console/page errors, `destroy()` restores fallback and removes CMS nodes. Measured 2026-12-18: `npm test` 267 pass / 0 fail (includes browser smoke), `npm run lint:source` OK (22 files), `npm run lint:css` OK (1 file). Phase 4 steps 4.1–4.8 complete; gate G4 (user views first working catalogue) is a person gate and is NOT recorded as passed. Stopped at phase boundary.
 
 ## Next step
-Step 4.8 (Mount smoke test: minimal page under `tests/browser/` mounting against seed data; Playwright test for cards render, no console errors, `destroy()` cleans up; T-MOUNT).
+Phase 4 exit: `/phase-verify 4` (new session) + architect review. Do not start Phase 5 before that gate. Gate G4 remains pending (person).
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -17,7 +17,7 @@ Step 4.8 (Mount smoke test: minimal page under `tests/browser/` mounting against
 | 2 (verify) | `/phase-verify 2` READY 2026-12-18 (`docs/VERIFY-2.md`); architect review of pushed repo pending | 2026-12-18 | unit 146/146, integration 34/34 (`npm test` 180/180), `lint:source` OK (12 files), `lint:css` OK (0 files) | Independent rerun; workflow-history deviation (bulk pre-automation commits, no `phase-1-ready` tag) recorded in VERIFY-2 for architect review. |
 | 3 | exit check PASS 2026-12-18; gate pending (`/phase-verify 3` + architect review, Automation override) | 2026-12-18 | `npm test` 214/214, `lint:source` OK (12 files), `lint:css` OK (0 files) | Steps 3.1–3.6 done: generator core (staged validate-then-publish), seed datasets (both validate 0/0), dummy images, perf sets (s10000 validates; s10001 CR-05), scenarios (28 roots as classified), dev server. Phase 4 not started. |
 | 3 (verify) | `/phase-verify 3` READY 2026-12-18 (`docs/VERIFY-3.md`); architect review of pushed repo pending | 2026-12-18 | unit 150/150, integration 64/64 (`npm test` 214/214), `lint:source` OK (12 files), `lint:css` OK (0 files) | Independent rerun incl. fresh twice-generation byte comparison, s10000 pipeline generation+validate, both-site path-form validates; seed-size reading deviation recorded in VERIFY-3 for architect review. |
-| 4 | in progress | 2026-12-18 | `npm test` 266/266 after step 4.7 | Steps 4.1–4.7 done: i18n, loader, app/cms, `ui/*` incl. dialog, URL/history wiring, `cms.css`. Gate G4 (`user views first working catalogue`) is a person gate and is NOT recorded as passed. |
+| 4 | steps complete (gate pending) | 2026-12-18 | `npm test` 267/267 after step 4.8 (`lint:source` OK 22 files, `lint:css` OK 1 file) | Steps 4.1–4.8 done: i18n, loader, app/cms, ui, dialog, URL/history, css, browser mount smoke (T-MOUNT). Gate G4 (user views first working catalogue) is a person gate and NOT recorded as passed; `/phase-verify 4` + architect review still required. |
 
 ## AC coverage so far
 - AC-26 (lint part): source lint (step 1.6) + CSS lint (step 1.7) self-tests (T-COMPAT lint part). Feature-check-with-stubbed-globals and manual-device parts pending later phases.
@@ -47,6 +47,7 @@ Step 4.8 (Mount smoke test: minimal page under `tests/browser/` mounting against
 - Step 4.4 (UI): `tests/integration/ui.test.mjs` covers shell/controls rendering (labels, counts, optgroups, Other, chips, sort options), card content (brand/desc/attrs/price/badge/image/placeholder/link), image-error fallback once, debounced search with no per-keystroke network, AC-07 category AND + hint, AC-08 chips + last-on rule, price sort, zero-result Clear filters, Show more, empty catalogue (7.9), destroy cleanup. Browser T-SEARCH-UI/T-FILTER/T-SORT/T-IMAGE-FALLBACK are Phase 6.
 - Step 4.5 (Dialog): `tests/integration/dialog.test.mjs` covers the fallback dialog (content, largest image, declared-only attrs + `showUndeclaredAttrs`, heading focus, Tab cycle, Esc, backdrop, scroll lock on/off, focus return, destroy-while-open) — the fake DOM has no `showModal`, so the AD-56 fallback path is what runs in Node; the native path is Phase 6 T-DIALOG in a real browser.
 - Step 4.6 (URL/history): `tests/integration/url-history.test.mjs` covers mount read + valid deep-link open with no push, invalid `cms-product` normalisation (replaceState, host parts kept), category push + dialog open push + control close replace (no back/forward/go), popstate re-derives from URL only and closes dialog without history writes, destroy removes only `cms-product` keeping other CMS/host params, and T-URL-HIST-5 (rejected history call caught, UI keeps working). Browser T-URL-BROWSER/HOSTPUSH remain Phase 6.
+- Step 4.8 (Mount smoke): `tests/browser/mount-smoke.html` + `tests/browser/mount.test.mjs` (Playwright Chromium) mounts against sunrise-kirana seed data, asserts cards+summary render, no console/page errors, `destroy()` restores fallback and removes CMS nodes (T-MOUNT). Gate G4 person view still pending.
 
 ### Phase 3 exit result (2026-12-18, measured)
 - Green suite and lints: PASS — `npm test` 214 pass / 0 fail; `lint:source` OK (12 files); `lint:css` OK (0 files).
@@ -91,6 +92,7 @@ Already approved by the user (`Instructions.md` 0.2), recorded here per step 0.6
 
 Implementation decisions (inside the freedom Architecture.md leaves):
 
+- **Step 4.8 (Mount smoke):** files changed `tests/browser/mount-smoke.html`, `tests/browser/smoke.config.json`, `tests/browser/mount.test.mjs`, this file. Tests 267 pass / 0 fail (incl. T-MOUNT browser smoke); `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-12 smoke page mounts from repo root with a smoke config pointing at `/sites/sunrise-kirana/data/` and the test server maps `/img/` to `sites/sunrise-kirana/img/` so manifest image base resolves (no product changes); this is test harness wiring only. Deviations: none. Open questions: none beyond Q1/Q3. Next: `/phase-verify 4` (new session); Gate G4 pending.
 - **Step 4.7 (CSS):** files changed `cms/src/styles/cms.css`, this file. Tests 266 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: none. Deviations: none. Flex+gap avoided in favour of grid/margins to satisfy the existing lint rule. Next: step 4.8.
 - **Step 4.6 (URL/history):** files changed `cms/src/app.js`, `tests/integration/url-history.test.mjs`, this file. Tests 266 pass / 0 fail; lints OK. Assumptions: none new. Deviations: none. Open questions: none beyond Q1/Q3. `destroy()` removes only the `cms-product` segment (byte-for-byte keeps other segments) per 12.7/AD-59; `applyUrlState` normalises ineligible/malformed product on popstate via replaceState per 12.4/12.6 (and never during fatal load). Next: step 4.7.
 - **Step 4.5 (Dialog):** files changed `cms/src/ui/dialog.js`, `cms/src/ui/shell.js` (summary `tabindex=-1` focus fallback), `cms/src/app.js`, `tests/helpers/fake-dom.mjs` (`focus()`), `tests/integration/dialog.test.mjs`, this file. Tests 260 pass / 0 fail; lints OK. Assumptions: none new (A-11 implemented via taxonomy declared-keys set passed by app). Deviations: none. Next: step 4.6.

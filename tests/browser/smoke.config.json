@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "paths": {
+    "data": "/sites/sunrise-kirana/data/",
+    "imageOrigins": []
+  },
+  "ui": {
+    "businessName": "Sunrise Kirana",
+    "locale": "en-IN",
+    "defaultLang": "en",
+    "timezone": "Asia/Kolkata",
+    "showBrand": true,
+    "showAvailabilityBadge": true,
+    "theme": {
+      "primary": "#1b6e3c",
+      "accent": "#f2a900",
+      "bg": "#ffffff",
+      "surface": "#f6f8f6",
+      "text": "#1a1a1a",
+      "muted": "#5b6660",
+      "border": "#d5ddd8",
+      "radius": "10px",
+      "gap": "12px"
+    }
+  },
+  "search": {
+    "debounceMs": 130
+  },
+  "catalogue": {
+    "pageSize": 24,
+    "defaultSort": "name"
+  },
+  "behaviour": {
+    "staleAfterHours": 36,
+    "lockPageScroll": true,
+    "updateCheckMinutes": 30
+  },
+  "features": {
+    "whatsappOrder": false
+  }
+}
