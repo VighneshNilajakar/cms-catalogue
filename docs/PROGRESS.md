@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 5   Step: 5.6   Status: done
-Last updated: 2026-12-18   By: OpenCode session (Phase 5 unattended run)
-Summary: Step 5.6 done. Added `tests/browser/deploy-root.test.mjs` (T-DEPLOY-ROOT): each demo site served at `/` on two distinct origins (`localhost` and `127.0.0.1`); smoke suite runs on both; network log asserts every request is same-origin, root-relative, with no site-folder prefix and no other origin, and required CMS/config/data requests are present. Captured screenshots of both sites at 360px and 1280px widths (deviceScaleFactor 2) into `build/` (not committed). Measured 2026-12-18: `npm test` 283 pass / 0 fail, `npm run lint:source` OK (22 files), `npm run lint:css` OK (1 file). Phase 5 steps 5.1–5.6 complete. Gate G5 (user visual review of screenshots) is a person gate and is NOT recorded as passed. Stopped at phase boundary.
+Phase: 6   Step: 6.1   Status: done
+Last updated: 2026-12-19   By: OpenCode session (Phase 6 unattended run)
+Summary: Step 6.1 done. Added shared browser harness (`tests/helpers/browser.mjs` mapped/site servers + page tracking, `tests/helpers/expectation.mjs` Node-side snapshot builder, `tests/browser/host.html`) and `tests/browser/behaviour.test.mjs`: T-SEARCH-UI (no network while typing or searching; DOM order equals runQuery over the same files for single- and multi-token queries), T-FILTER category AND + parent aggregation + `Search all categories` hint, availability chips, T-SORT, Show more, zero-result Clear filters, empty-catalogue scenario state, T-IMAGE-FALLBACK (imageless tile; failed load replaced once, one request per image URL). Measured 2026-12-19: `npm test` 292 pass / 0 fail, `lint:source` OK (22 files), `lint:css` OK (1 file).
 
 ## Next step
-Phase 5 exit: `/phase-verify 5` (new session) + architect review. Do not start Phase 6 before that gate. Gate G5 remains pending (person).
+Step 6.2 (T-DIALOG: native and fallback dialog in a real browser).
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -54,6 +54,7 @@ Phase 5 exit: `/phase-verify 5` (new session) + architect review. Do not start P
 - Step 5.1 (build/vendor/check): `tests/integration/vendor.test.mjs` (T-VENDOR) covers build copy-unchanged + VERSION/FILES.sha256, vendor into site, check-vendor pass/fail on byte difference, and real-repo check-vendor pass for both demo sites (supports AC-27 dist/FILES.sha256 coverage, AC-01/AC-29 tooling part).
 - Step 5.4 (isolation): `tests/browser/isolation.test.mjs` T-ISO-1..5 on both demo sites (AC-23). T-ISO-2 compares CMS element computed styles vs neutral baseline; dialog auto-margins excluded from dialog comparison because they depend on content width which depends on exempt inherited font-family (recorded assumption A-13). T-ISO-4 runs lint:css. No cms.css fix required (step 5.5).
 - Step 5.6 (deploy root): `tests/browser/deploy-root.test.mjs` T-DEPLOY-ROOT on both demo sites and both origins (`localhost`, `127.0.0.1`); smoke renders and network log confirms same-origin root-relative requests with no site-folder prefix / no other origin (AC-24 mount part, AC-29 automated part).
+- Step 6.1 (browser behaviour): `tests/browser/behaviour.test.mjs` T-SEARCH-UI (no network per keystroke; DOM order = Node `runQuery`), T-FILTER/T-SORT, Show more, zero-result hint + Clear filters, empty catalogue, T-IMAGE-FALLBACK (AC-05 browser part, AC-07, AC-08, AC-21).
 
 ### Phase 3 exit result (2026-12-18, measured)
 - Green suite and lints: PASS — `npm test` 214 pass / 0 fail; `lint:source` OK (12 files); `lint:css` OK (0 files).
@@ -98,6 +99,7 @@ Already approved by the user (`Instructions.md` 0.2), recorded here per step 0.6
 
 Implementation decisions (inside the freedom Architecture.md leaves):
 
+- **Step 6.1 (browser behaviour):** files changed `tests/helpers/browser.mjs`, `tests/helpers/expectation.mjs`, `tests/browser/host.html`, `tests/browser/behaviour.test.mjs`, this file. Tests 292 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-15 DOM-order expectations are computed in Node by building the snapshot from the same site files with the `cms/src/core` modules (byte-identical to the vendored copy the page runs) and comparing `runQuery` output with card-link order; the mapped test server mirrors `tools/serve.mjs` prefix mapping for scenario roots (harness wiring only, cf. A-12). Deviations: none. Open questions: none beyond Q1/Q3. Next: step 6.2.
 - **Step 5.6 (deploy-root smoke):** files changed `tests/browser/deploy-root.test.mjs`, this file. Tests 283 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: server listens on `::` (ipv6Only false) so both `localhost` (resolves to ::1 on this machine) and `127.0.0.1` origins are reachable; this is test harness wiring only and satisfies 15.6 "two distinct origins". Deviations: none. Open questions: none beyond Q1/Q3. Next: `/phase-verify 5` (new session); Gate G5 pending.
 - **Step 5.4-5.5 (isolation tests, no css fix):** files changed `tests/browser/isolation.test.mjs`, `sites/sunrise-kirana/index.html`, `sites/shree-stationery/index.html` (added a host-owned `button.host-test-btn` outside the CMS container for the named T-ISO-1 button element), this file. Tests 281 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-13 T-ISO-2 excludes dialog auto margins (margin-*) from the dialog element only because native dialog centering margins are a layout consequence of exempt inherited font-family (11.8: "inherited font-family and text colour exempt"); all other dialog properties and all other elements compare the full 11.8 property list. A-14 T-ISO-2 normalizes `html/body overflow` to `hidden` on both pages before measuring to remove scrollbar-width layout noise (not a CMS style difference). Deviations: none. Open questions: none beyond Q1/Q3. Next: step 5.6.
 - **Step 5.3 (shree-stationery site):** files changed `sites/shree-stationery/index.html`, `sites/shree-stationery/assets/site.css`, `sites/shree-stationery/.nojekyll`, this file. Tests 272 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: host-owned history.state properties (`cmsDialog`, `__cmsCatalogueV1`, `hostMarker`) are set via replaceState on load as ordinary host behavior to satisfy 5.3/14.4. Deviations: none. Open questions: none beyond Q1/Q3. Next: step 5.4.
