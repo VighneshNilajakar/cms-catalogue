@@ -133,6 +133,21 @@ export function createInstance(container, deps) {
     suppressHistory: false,
   };
 
+  // Performance marks (14.3): exactly the six names of 14.3, each at most
+  // once per instance, and only on the initial-load path below. Marking is
+  // best-effort measurement; it must never break loading.
+  const emittedMarks = new Set();
+  function markPerf(name) {
+    if (emittedMarks.has(name)) return;
+    emittedMarks.add(name);
+    try {
+      globalThis.performance?.mark?.(name);
+    } catch {
+      // Ignored: measurement never breaks loading.
+    }
+  }
+  markPerf("cms:mount-start");
+
   const fallbackFragment = documentRef.createDocumentFragment();
   while (container.firstChild) fallbackFragment.appendChild(container.firstChild);
   clearChildren(container);
@@ -652,6 +667,7 @@ export function createInstance(container, deps) {
     renderFreshnessNow();
     ctl.lastResult = runCurrentQuery();
     renderResults(ctl.lastResult);
+    markPerf("cms:first-render");
   }
 
   function applyTheme() {
@@ -704,6 +720,8 @@ export function createInstance(container, deps) {
       sleepFn: options.sleepFn,
       timeoutMs: options.timeoutMs,
       retryDelayMs: options.retryDelayMs,
+      onDataDownloaded: () => markPerf("cms:data-fetched"),
+      onDataParsed: () => markPerf("cms:parsed"),
     });
   }
 
@@ -770,6 +788,7 @@ export function createInstance(container, deps) {
         cause: { code: "E_INDEX", message: error && error.message ? error.message : "index failed" },
       };
     }
+    markPerf("cms:index-ready");
     const manifestFinal = docs.manifest;
     return {
       ok: true,
@@ -871,6 +890,7 @@ export function createInstance(container, deps) {
     if (!manifestStage.ok) {
       return fatal(manifestStage.code, "manifest", manifestStage.cause, manifestStage.file);
     }
+    markPerf("cms:manifest");
     const built = await buildSnapshotFromManifest(manifestStage.manifest, loader);
     if (!built.ok) {
       const phase = built.code.startsWith("E_TAXONOMY")

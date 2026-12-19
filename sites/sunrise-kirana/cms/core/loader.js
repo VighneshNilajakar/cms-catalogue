@@ -36,6 +36,20 @@ export function createLoader(depsArg) {
       ? deps.retryDelayMs
       : FETCH.retryDelayMs;
   const sleepFn = typeof deps.sleepFn === "function" ? deps.sleepFn : defaultSleep;
+  // Stage-5 measurement hooks (14.3): fired by fetchAllThree only, after all
+  // three bodies are downloaded and after all three are parsed. Optional;
+  // a throwing hook must never break loading.
+  const onDataDownloaded = typeof deps.onDataDownloaded === "function" ? deps.onDataDownloaded : null;
+  const onDataParsed = typeof deps.onDataParsed === "function" ? deps.onDataParsed : null;
+
+  function notifyDataStage(hook) {
+    if (hook === null) return;
+    try {
+      hook();
+    } catch {
+      // Measurement hooks never break loading.
+    }
+  }
 
   function aborted() {
     return Boolean(instanceSignal && instanceSignal.aborted);
@@ -119,7 +133,10 @@ export function createLoader(depsArg) {
     };
   }
 
-  async function loadJson(url, options) {
+  // Transport half of loadJson: the same attempts and retry rules, but the
+  // body stays text so callers can parse after every download in a stage has
+  // finished (7.2/14.3: download and parse measured separately).
+  async function loadText(url, options) {
     const noCache = Boolean(options && options.noCache);
     if (typeof url !== "string" || url === "") {
       return failure("FETCH", "a URL is required");
@@ -136,16 +153,22 @@ export function createLoader(depsArg) {
       }
       const outcome = classify(await attempt(url, noCache));
       if (outcome.result !== null) {
-        try {
-          return { ok: true, value: JSON.parse(outcome.result.text) };
-        } catch {
-          return failure("PARSE", "response is not valid JSON");
-        }
+        return { ok: true, text: outcome.result.text };
       }
       lastError = outcome.error;
       if (!outcome.retryable || tryIndex === 1) break;
     }
     return failure(lastError.code, lastError.message, lastError.status);
+  }
+
+  async function loadJson(url, options) {
+    const loaded = await loadText(url, options);
+    if (!loaded.ok) return loaded;
+    try {
+      return { ok: true, value: JSON.parse(loaded.text) };
+    } catch {
+      return failure("PARSE", "response is not valid JSON");
+    }
   }
 
   function loadConfig(url) {
@@ -180,15 +203,30 @@ export function createLoader(depsArg) {
     ["stock", "stock"],
   ];
 
+  function loadDataText(relativePath) {
+    if (dataBase === null) return Promise.resolve(failure("FETCH", "no data location available"));
+    if (
+      typeof relativePath !== "string" ||
+      relativePath.includes("/") ||
+      relativePath.includes("\\") ||
+      relativePath.includes("..")
+    ) {
+      return Promise.resolve(failure("FETCH", "invalid data file path"));
+    }
+    return loadText(`${dataBase}${relativePath}`);
+  }
+
   async function fetchAllThree(manifestValue) {
     const files = isObject(manifestValue) && isObject(manifestValue.files) ? manifestValue.files : {};
     const entries = FILE_ORDER.map(([kind, key]) => [kind, files[key]]);
+    // Stage 5 downloads first (parallel, all required), then parses: the
+    // 14.3 marks separate the two, per 7.2. Error attribution keeps file
+    // order (taxonomy, catalog, stock), as before.
     const results = await Promise.all(
       entries.map(([, file]) =>
-        loadDataFile(isObject(file) ? file.path : undefined).then((res) => ({ res })),
+        loadDataText(isObject(file) ? file.path : undefined).then((res) => ({ res })),
       ),
     );
-    const docs = {};
     for (let i = 0; i < FILE_ORDER.length; i += 1) {
       const kind = FILE_ORDER[i][0];
       const { res } = results[i];
@@ -196,8 +234,18 @@ export function createLoader(depsArg) {
         const error = { ...res.error, file: kind };
         return { ok: false, error };
       }
-      docs[kind] = res.value;
     }
+    notifyDataStage(onDataDownloaded);
+    const docs = {};
+    for (let i = 0; i < FILE_ORDER.length; i += 1) {
+      const kind = FILE_ORDER[i][0];
+      try {
+        docs[kind] = JSON.parse(results[i].res.text);
+      } catch {
+        return { ok: false, error: { code: "PARSE", message: "response is not valid JSON", file: kind } };
+      }
+    }
+    notifyDataStage(onDataParsed);
     return { ok: true, value: { manifest: manifestValue, ...docs } };
   }
 

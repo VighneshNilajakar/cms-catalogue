@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 6   Step: 6.9   Status: done
-Last updated: 2026-12-19   By: OpenCode session (Phase 6 unattended run)
-Summary: Step 6.9 done. Added `docs/ac-traceability.md`: AC-01..36 mapped to test files/names with statuses (Covered / Covered with limitation / Gap with reason), an F-01..F-33 appendix, and the remaining manual items. Phase 6 exit (measured 2026-12-19): full `npm test` 344 pass / 0 fail, `lint:source` OK (22 files), `lint:css` OK (1 file); traceability complete. Every AC except AC-26 (manual part), AC-29 (manual part), AC-31 (Phase 7) and AC-34 (Phase 7) has a passing test or a recorded gap (AC-32 is the Phase 8 documented check; AC-12/17/33/36 carry stated limitations; F-02/F-22/F-27/F-28 are not triggerable in Chromium). Two product bugs were found and fixed by the new browser tests (6.3 dialog stale close event, 6.6 category select value) plus one wart (6.8 debounce-window search overwrite).
+Phase: 7   Step: 7.1   Status: done
+Last updated: 2026-12-19   By: OpenCode session (Phase 7 unattended run)
+Summary: Step 7.1 done. Confirmed/added the six 14.3 `performance.mark` names only: `cms:mount-start`, `cms:manifest`, `cms:data-fetched`, `cms:parsed`, `cms:index-ready`, `cms:first-render` (`cms/src/app.js` marks once per instance via a guarded `markPerf`; `cms/src/core/loader.js` separates stage-5 download/parse with optional hooks so data-fetched/parsed can be timed). No other `performance.mark` names exist in `cms/src/`. `npm test` 344 pass / 0 fail, `lint:source` OK (22 files), `lint:css` OK (1 file); `npm run build` + `npm run vendor` run after src change.
 
 ## Next step
-Phase 6 exit: `/phase-verify 6` (new session) + architect review. Do not start Phase 7 before that gate.
+Step 7.2: perf harness/measurements T-PERF-SIZE/PARSE/INDEX/RENDER/E2E/CLS/DOM/PAYLOAD per 14.7 (P4+P6, 5 runs, median+p90, s500/s5000/s10000) via a separate `npm run test:perf` script (not in npm test/gate).
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -109,6 +109,7 @@ Already approved by the user (`Instructions.md` 0.2), recorded here per step 0.6
 
 Implementation decisions (inside the freedom Architecture.md leaves):
 
+- **Step 7.1 (perf marks):** files changed `cms/src/app.js`, `cms/src/core/loader.js`, `cms/dist/**` + `sites/*/cms/**` (build/vendor rerun), this file. Tests 344 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-24 marks are emitted once per instance via a guarded `markPerf` (Set) so refresh/hooks never emit duplicates; `cms:manifest` is emitted after successful manifest guard in the initial pipeline, `cms:index-ready` after successful index build, `cms:first-render` after the initial `renderReadyAfterSwap()` renders; loader stage-5 download/parse is separated behind optional hooks so existing callers are unchanged. Deviations: none. Open questions: none beyond Q1/Q3. Next: step 7.2.
 - **Step 6.9 (traceability):** files changed `docs/ac-traceability.md`, this file. Tests 344 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: none new (statuses record the measured coverage and the carried limitations A-17/A-20 and AC-12/33 scopes as-is). Deviations: none. Open questions: none beyond Q1/Q3. Next: `/phase-verify 6` (new session).
 - **Step 6.8 (limits + controls debounce fix):** files changed `tests/browser/limits.test.mjs`, `cms/src/ui/controls.js` (no search-value write while debounce pending), `cms/dist/**` + `sites/*/cms/**` (build/vendor rerun), this file. Tests 344 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-23 T-IMGDIR uses width 300 only (10,000 distinct images = 10,000 files; the spec checks flat-directory handling, not file count per width) and copies one real generated WebP to each id (validator/server exercise directory handling; image encoding is the generator's, already covered in step 3.3). Mount-time figures are diagnostics only — performance targets belong to Phase 7 (14.5). Deviations: none from Architecture.md — the controls change preserves the input's pending text per 5.6 debounce semantics, no contract change. Open questions: none beyond Q1/Q3. Next: step 6.9.
 - **Step 6.7 (accessibility):** files changed `tools/lib/contrast.mjs`, `tests/unit/contrast.test.mjs`, `tests/browser/accessibility.test.mjs`, this file. Tests 342 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-22 contrast pairs are the text-bearing combinations from `cms.css` (text/muted on bg and surface, white on primary buttons, primary focus outline on bg — the last held to 4.5:1 here although WCAG non-text needs 3:1); `--cms-accent` is never used for text in `cms.css` (definition only) so it has no pair. Keyboard expectations are computed from the Node snapshot rather than hardcoded counts. Deviations: none. Open questions: none beyond Q1/Q3. Next: step 6.8.
