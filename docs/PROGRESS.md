@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 6   Step: 6.1   Status: done
+Phase: 6   Step: 6.2   Status: done
 Last updated: 2026-12-19   By: OpenCode session (Phase 6 unattended run)
-Summary: Step 6.1 done. Added shared browser harness (`tests/helpers/browser.mjs` mapped/site servers + page tracking, `tests/helpers/expectation.mjs` Node-side snapshot builder, `tests/browser/host.html`) and `tests/browser/behaviour.test.mjs`: T-SEARCH-UI (no network while typing or searching; DOM order equals runQuery over the same files for single- and multi-token queries), T-FILTER category AND + parent aggregation + `Search all categories` hint, availability chips, T-SORT, Show more, zero-result Clear filters, empty-catalogue scenario state, T-IMAGE-FALLBACK (imageless tile; failed load replaced once, one request per image URL). Measured 2026-12-19: `npm test` 292 pass / 0 fail, `lint:source` OK (22 files), `lint:css` OK (1 file).
+Summary: Step 6.2 done. Added `tests/browser/dialog.test.mjs` (T-DIALOG): native dialog open/content (largest image, declared attributes, price), heading focus, scroll lock on/off (native close event is async, waited for), close by button/Esc/backdrop with focus return to the card link, native focus-trap walks, and the fallback path with `showModal` removed via init script (roles, manual Tab/Shift+Tab trap, Esc, backdrop). Measured 2026-12-19: `npm test` 295 pass / 0 fail, `lint:source` OK (22 files), `lint:css` OK (1 file).
 
 ## Next step
-Step 6.2 (T-DIALOG: native and fallback dialog in a real browser).
+Step 6.3 (T-URL-BROWSER / T-URL-HOSTPUSH-1..3 over the host page).
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -55,6 +55,7 @@ Step 6.2 (T-DIALOG: native and fallback dialog in a real browser).
 - Step 5.4 (isolation): `tests/browser/isolation.test.mjs` T-ISO-1..5 on both demo sites (AC-23). T-ISO-2 compares CMS element computed styles vs neutral baseline; dialog auto-margins excluded from dialog comparison because they depend on content width which depends on exempt inherited font-family (recorded assumption A-13). T-ISO-4 runs lint:css. No cms.css fix required (step 5.5).
 - Step 5.6 (deploy root): `tests/browser/deploy-root.test.mjs` T-DEPLOY-ROOT on both demo sites and both origins (`localhost`, `127.0.0.1`); smoke renders and network log confirms same-origin root-relative requests with no site-folder prefix / no other origin (AC-24 mount part, AC-29 automated part).
 - Step 6.1 (browser behaviour): `tests/browser/behaviour.test.mjs` T-SEARCH-UI (no network per keystroke; DOM order = Node `runQuery`), T-FILTER/T-SORT, Show more, zero-result hint + Clear filters, empty catalogue, T-IMAGE-FALLBACK (AC-05 browser part, AC-07, AC-08, AC-21).
+- Step 6.2 (dialog): `tests/browser/dialog.test.mjs` T-DIALOG native + fallback (showModal removed) (AC-25 dialog parts, AC-30 trap/return parts).
 
 ### Phase 3 exit result (2026-12-18, measured)
 - Green suite and lints: PASS — `npm test` 214 pass / 0 fail; `lint:source` OK (12 files); `lint:css` OK (0 files).
@@ -99,6 +100,7 @@ Already approved by the user (`Instructions.md` 0.2), recorded here per step 0.6
 
 Implementation decisions (inside the freedom Architecture.md leaves):
 
+- **Step 6.2 (dialog browser tests):** files changed `tests/browser/dialog.test.mjs`, this file. Tests 295 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-16 the native focus-trap assertion is that focus never reaches a background page control — Chromium's modal cycle parks focus on BODY/the DIALOG element between wraps because only the close button is sequentially focusable beside the tabindex=-1 heading (measured focus sequence heading -> button -> body -> dialog -> button); the fallback path (manual trap) asserts the strict cycle. Scroll-unlock after a native close waits for the queued close event. Deviations: none. Open questions: none beyond Q1/Q3. Next: step 6.3.
 - **Step 6.1 (browser behaviour):** files changed `tests/helpers/browser.mjs`, `tests/helpers/expectation.mjs`, `tests/browser/host.html`, `tests/browser/behaviour.test.mjs`, this file. Tests 292 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-15 DOM-order expectations are computed in Node by building the snapshot from the same site files with the `cms/src/core` modules (byte-identical to the vendored copy the page runs) and comparing `runQuery` output with card-link order; the mapped test server mirrors `tools/serve.mjs` prefix mapping for scenario roots (harness wiring only, cf. A-12). Deviations: none. Open questions: none beyond Q1/Q3. Next: step 6.2.
 - **Step 5.6 (deploy-root smoke):** files changed `tests/browser/deploy-root.test.mjs`, this file. Tests 283 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: server listens on `::` (ipv6Only false) so both `localhost` (resolves to ::1 on this machine) and `127.0.0.1` origins are reachable; this is test harness wiring only and satisfies 15.6 "two distinct origins". Deviations: none. Open questions: none beyond Q1/Q3. Next: `/phase-verify 5` (new session); Gate G5 pending.
 - **Step 5.4-5.5 (isolation tests, no css fix):** files changed `tests/browser/isolation.test.mjs`, `sites/sunrise-kirana/index.html`, `sites/shree-stationery/index.html` (added a host-owned `button.host-test-btn` outside the CMS container for the named T-ISO-1 button element), this file. Tests 281 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-13 T-ISO-2 excludes dialog auto margins (margin-*) from the dialog element only because native dialog centering margins are a layout consequence of exempt inherited font-family (11.8: "inherited font-family and text colour exempt"); all other dialog properties and all other elements compare the full 11.8 property list. A-14 T-ISO-2 normalizes `html/body overflow` to `hidden` on both pages before measuring to remove scrollbar-width layout noise (not a CMS style difference). Deviations: none. Open questions: none beyond Q1/Q3. Next: step 5.6.
