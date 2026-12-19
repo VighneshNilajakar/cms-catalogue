@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 7   Step: 7.4   Status: done
+Phase: 7   Step: 7.5   Status: done
 Last updated: 2026-12-19   By: OpenCode session (Phase 7 unattended run)
-Summary: Step 7.4 done. Wrote `docs/perf-results.md` with machine/Node/Chromium versions, P4/P6 settings, raw runs + median + p90 (search p95), verdicts vs 14.2 targets, and explicit "What was NOT measured". Misses reported honestly (index longest task >100ms all sizes; CLS 0.14; s10000 render 152.8/269.6ms; payload gzip 68987 B over 60k target but under 80k hard limit). No D-16 fallback applied; no ranking/config tuning.
+Summary: Step 7.5 done. Wrote `docs/device-checklist.md` and `docs/deploy-check.md` as manual checklists with PENDING USER EXECUTION status (no fabricated results). Phase 7 steps complete; manual low-end Android and GitHub Pages/publication-visibility checks remain pending for the user.
 
 ## Next step
-Step 7.5: record manual items pending (real low-end Android run -> docs/device-checklist.md; GitHub Pages checks -> docs/deploy-check.md). Do not fabricate results.
+Phase 7 exit: `/phase-verify 7` (new session) + architect review. Do not start Phase 8 before that gate. Manual items pending: device checklist + deploy checklist.
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
