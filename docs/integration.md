@@ -58,3 +58,5 @@ The CMS **never writes to `history.state`**. Every CMS `pushState`/`replaceState
 ## Adding another site (§15.5)
 
 To add a third site without touching `cms/src`: copy an existing site folder; edit `config/site.config.json` (name, theme, `paths.data`); generate data with `node tools/gen-data.mjs --site <name>` (or an equivalent that produces a valid snapshot); run `npm run vendor`; run `npm run validate -- sites/<name>` and the parameterised smoke test over `sites/*`. Serve locally with `npm run serve -- <siteDir>` (site root at `/`, as in production).
+
+**Step 8.3 finding (recorded):** `tools/gen-data.mjs --site <name>` currently accepts only the two built-in names (`sunrise-kirana`, `shree-stationery`). For a new site, generate a valid snapshot with the count/out mode instead, e.g. `node tools/gen-data.mjs --count 60 --out sites/<name> --seed <name>` (the site must already have `config/site.config.json`), then vendor and validate as above. No `cms/src` change is required; the gap is in the generator CLI's site-name allowlist.
