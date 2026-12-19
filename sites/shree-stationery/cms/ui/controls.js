@@ -216,7 +216,11 @@ export function createControls({
         onToggle: view.onToggle,
       });
       renderSortOptions(view);
-      this.setSearchValue(view.q);
+      // While a search debounce is pending the input holds newer text
+      // than view.q; writing view.q back would resurrect the previous
+      // query when another control changes inside the debounce window.
+      // The pending debounce applies the input's own value when it fires.
+      if (debounceTimer === null) this.setSearchValue(view.q);
     },
     destroy() {
       destroyed = true;
