@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 6   Step: 6.2   Status: done
+Phase: 6   Step: 6.3   Status: done
 Last updated: 2026-12-19   By: OpenCode session (Phase 6 unattended run)
-Summary: Step 6.2 done. Added `tests/browser/dialog.test.mjs` (T-DIALOG): native dialog open/content (largest image, declared attributes, price), heading focus, scroll lock on/off (native close event is async, waited for), close by button/Esc/backdrop with focus return to the card link, native focus-trap walks, and the fallback path with `showModal` removed via init script (roles, manual Tab/Shift+Tab trap, Esc, backdrop). Measured 2026-12-19: `npm test` 295 pass / 0 fail, `lint:source` OK (22 files), `lint:css` OK (1 file).
+Summary: Step 6.3 done. Added `tests/browser/url-history.test.mjs` (T-URL-BROWSER + T-URL-HOSTPUSH-1..3 exactly as named in 14.4): open push / control-close replace with length+position invariants, Esc/backdrop closes, Back/Forward/Back-then-Forward, direct link, reload, invalid + ineligible ids, destroy(), host pushState with and without `cms-product` while open (spy counters prove the CMS writes nothing and installs no wrapper; prototype/own-property identity checked), destroy() before/after a host push. The new tests exposed a real race in `cms/src/ui/dialog.js`: a native `close` event queued by a Back-close could be delivered after Forward reopened the dialog, and `finishClose` then cleared the reopened product and rewrote the URL. Fixed by ignoring a close event delivered while the dialog is open again; `npm run build` + `npm run vendor` rerun. Measured 2026-12-19: `npm test` 303 pass / 0 fail (url-history file green 3 consecutive runs), `lint:source` OK (22 files), `lint:css` OK (1 file).
 
 ## Next step
-Step 6.3 (T-URL-BROWSER / T-URL-HOSTPUSH-1..3 over the host page).
+Step 6.4 (T-FRESH-UI with Playwright clock over the 9.7 rows and scenarios).
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -56,6 +56,7 @@ Step 6.3 (T-URL-BROWSER / T-URL-HOSTPUSH-1..3 over the host page).
 - Step 5.6 (deploy root): `tests/browser/deploy-root.test.mjs` T-DEPLOY-ROOT on both demo sites and both origins (`localhost`, `127.0.0.1`); smoke renders and network log confirms same-origin root-relative requests with no site-folder prefix / no other origin (AC-24 mount part, AC-29 automated part).
 - Step 6.1 (browser behaviour): `tests/browser/behaviour.test.mjs` T-SEARCH-UI (no network per keystroke; DOM order = Node `runQuery`), T-FILTER/T-SORT, Show more, zero-result hint + Clear filters, empty catalogue, T-IMAGE-FALLBACK (AC-05 browser part, AC-07, AC-08, AC-21).
 - Step 6.2 (dialog): `tests/browser/dialog.test.mjs` T-DIALOG native + fallback (showModal removed) (AC-25 dialog parts, AC-30 trap/return parts).
+- Step 6.3 (URL/history): `tests/browser/url-history.test.mjs` T-URL-BROWSER + T-URL-HOSTPUSH-1..3 (AC-10, AC-24 URL part, AC-35); `cms/src/ui/dialog.js` stale-close-event fix found by these tests.
 
 ### Phase 3 exit result (2026-12-18, measured)
 - Green suite and lints: PASS — `npm test` 214 pass / 0 fail; `lint:source` OK (12 files); `lint:css` OK (0 files).
@@ -100,6 +101,7 @@ Already approved by the user (`Instructions.md` 0.2), recorded here per step 0.6
 
 Implementation decisions (inside the freedom Architecture.md leaves):
 
+- **Step 6.3 (URL/history browser tests + dialog race fix):** files changed `tests/browser/url-history.test.mjs`, `cms/src/ui/dialog.js` (stale native close-event guard), `cms/dist/**` + `sites/*/cms/**` (build/vendor rerun), this file. Tests 303 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-17 direct-link/no-push lengths are compared against a plain-load control page (Chromium seeds an about:blank entry, so fresh-page `history.length` starts at 2); control-close URL assertions wait for the queued native close event to settle. Deviations: none from Architecture.md — the dialog.js change implements 12.4/12.8 (Forward reopens) against a measured race the new tests exposed; no contract change. Open questions: none beyond Q1/Q3. Next: step 6.4.
 - **Step 6.2 (dialog browser tests):** files changed `tests/browser/dialog.test.mjs`, this file. Tests 295 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-16 the native focus-trap assertion is that focus never reaches a background page control — Chromium's modal cycle parks focus on BODY/the DIALOG element between wraps because only the close button is sequentially focusable beside the tabindex=-1 heading (measured focus sequence heading -> button -> body -> dialog -> button); the fallback path (manual trap) asserts the strict cycle. Scroll-unlock after a native close waits for the queued close event. Deviations: none. Open questions: none beyond Q1/Q3. Next: step 6.3.
 - **Step 6.1 (browser behaviour):** files changed `tests/helpers/browser.mjs`, `tests/helpers/expectation.mjs`, `tests/browser/host.html`, `tests/browser/behaviour.test.mjs`, this file. Tests 292 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-15 DOM-order expectations are computed in Node by building the snapshot from the same site files with the `cms/src/core` modules (byte-identical to the vendored copy the page runs) and comparing `runQuery` output with card-link order; the mapped test server mirrors `tools/serve.mjs` prefix mapping for scenario roots (harness wiring only, cf. A-12). Deviations: none. Open questions: none beyond Q1/Q3. Next: step 6.2.
 - **Step 5.6 (deploy-root smoke):** files changed `tests/browser/deploy-root.test.mjs`, this file. Tests 283 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: server listens on `::` (ipv6Only false) so both `localhost` (resolves to ::1 on this machine) and `127.0.0.1` origins are reachable; this is test harness wiring only and satisfies 15.6 "two distinct origins". Deviations: none. Open questions: none beyond Q1/Q3. Next: `/phase-verify 5` (new session); Gate G5 pending.

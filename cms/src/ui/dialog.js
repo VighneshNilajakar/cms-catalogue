@@ -254,6 +254,12 @@ export function createDialog(ctx) {
 
   if (native) {
     listen(ctx.listeners, dialogEl, "close", () => {
+      // A close event queued by an earlier close() can be delivered after
+      // the dialog was reopened (Back closes, Forward reopens within one
+      // task slice). A genuine close arrives while the dialog is closed;
+      // if it is open again the event is stale and must not finish the
+      // new opening.
+      if (dialogEl.open) return;
       finishClose(pendingReason);
     });
     listen(ctx.listeners, dialogEl, "click", (event) => {
