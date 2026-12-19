@@ -1,9 +1,9 @@
 # Progress
 
 ## Current state
-Phase: 7   Step: 7.3   Status: done (measured together with 7.2 harness)
+Phase: 7   Step: 7.3   Status: done
 Last updated: 2026-12-19   By: OpenCode session (Phase 7 unattended run)
-Summary: Steps 7.2+7.3 measurement harness/script run completed (`tools/perf-run.mjs`, `npm run test:perf`, outside `npm test`/gate). Measured P4+P6, 5 runs, s500/s5000/s10000, mount marks/sizes/CLS/DOM/long-task plus in-page search(20)/filter(12) benchmark (5 runs). Raw JSON in `build/perf/` (not committed). Misses found (reported, not hidden): index longest task >100ms (P4 153/180/328ms for s500/s5000/s10000), CLS 0.14, s10000 render 152.8ms P4 / 269.6ms P6 (targets 100/150), payload gzip 68987 B (target 60k, hard 80k). Sizes/e2e/search/filter within targets after gzip-correct measurement. `npm test` 344 pass / 0 fail, `lint:source` OK (23 files), `lint:css` OK (1 file).
+Summary: Steps 7.2+7.3 done. `tools/perf-run.mjs` (`npm run test:perf`, outside npm test/gate) measured P4+P6 (5 runs, s500/s5000/s10000) mount marks/sizes/CLS/DOM/long-task and the 14.3 in-page search(20)/filter(12) benchmark (5 runs). Raw JSON in `build/perf/` (not committed). Misses (reported, not hidden): index longest task >100ms (P4 153/180/328ms for s500/s5000/s10000), CLS 0.14, s10000 render 152.8ms P4 / 269.6ms P6 (targets 100/150), payload gzip 68987 B (target 60k, hard 80k). Sizes/e2e/search/filter within targets after gzip-correct measurement. `npm test` 344 pass / 0 fail, `lint:source` OK (23 files), `lint:css` OK (1 file).
 
 ## Next step
 Step 7.4: write `docs/perf-results.md` with machine/versions/settings/raw+median+p90/verdicts and explicit "not measured"; record misses honestly (no D-16). Then 7.5 manual checklists pending.
