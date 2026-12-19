@@ -1,0 +1,5 @@
+cms-fix-phase7 (docs only, no code change)
+
+1. Unzip over V:\cms-catalogue (overwrites docs\ac-traceability.md and docs\perf-results.md, adds docs\perf-analysis.md).
+2. Commit:
+   node tools/commit-step.mjs commit phase7-fix "Phase 7 docs: traceability, perf analysis"

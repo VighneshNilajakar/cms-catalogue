@@ -306,7 +306,7 @@ Notes:
 ## What was NOT measured
 
 - Real low-end Android device (manual, `docs/device-checklist.md`) — **pending user**.
-- Real GitHub Pages / custom-domain deployment checks including publication visibility (manual, `docs/deploy-check.md`) — **pending user** (Phase 8 writes the checklists).
+- Real GitHub Pages / custom-domain deployment checks including publication visibility (manual, `docs/deploy-check.md`) — **pending user** (checklist written in step 7.5).
 - T-PERF-INDEX "longest task" measured via Long Tasks API in-page; no CDP trace capture. This is a measurement, but less detailed than a trace.
 - Service-worker/offline behaviour (out of scope / not implemented).
 - Browser matrix beyond installed Chromium (manual).

@@ -42,15 +42,15 @@ Statuses:
 | AC-23 | CSS lint passes; T-ISO-1..5 on both sites | `npm run lint:css` (`tests/integration/lint-css.test.mjs` self-tests); `tests/browser/isolation.test.mjs` — T-ISO-1..5 on both demo sites | Covered |
 | AC-24 | `destroy()` leaves nothing behind; URL per 12.7 | `tests/browser/mount.test.mjs` — T-MOUNT (fallback restored, CMS nodes gone); `tests/browser/url-history.test.mjs` (destroy entry/param behaviour, idempotent); `tests/integration/ui.test.mjs` (listeners/timers removed), `tests/integration/app.test.mjs` | Covered |
 | AC-25 | Every triggerable section-13 row has a test; nothing throws | `tests/browser/failure-modes.test.mjs` (F-01, F-03..F-21 triggerable set, F-23..F-26, F-29 via dialog file, F-30, F-31, plus F-32's observable effect via the 9.7 future row); see the F-row appendix below | Covered with gaps: F-02, F-22, F-27, F-28 cannot be triggered in Chromium (appendix) |
-| AC-26 | ES2020/no banned APIs; feature check; manual device checklist | `tests/integration/lint-source.test.mjs` (T-COMPAT lint part), `tests/unit/architecture.test.mjs`; `tests/integration/app.test.mjs` — F-01 stubbed-globals; `tests/browser/failure-modes.test.mjs` — F-01 (fetch removed) | Gap (manual part): the oldest-device checklist execution is manual (`docs/device-checklist.md`, a Phase 8 deliverable, run by the user) |
+| AC-26 | ES2020/no banned APIs; feature check; manual device checklist | `tests/integration/lint-source.test.mjs` (T-COMPAT lint part), `tests/unit/architecture.test.mjs`; `tests/integration/app.test.mjs` — F-01 stubbed-globals; `tests/browser/failure-modes.test.mjs` — F-01 (fetch removed) | Gap (manual part): the oldest-device checklist execution is manual (`docs/device-checklist.md`, written in Phase 7, run by the user) |
 | AC-27 | Dependency pin, vendored file, provenance, same-origin only | `tests/integration/vendor-lib.test.mjs` — T-MINISEARCH/T-DEPS; `tests/integration/vendor.test.mjs` — T-VENDOR (`FILES.sha256` coverage); `tests/browser/deploy-root.test.mjs` (network log: same-origin only) | Covered |
 | AC-28 | Validator fixtures valid/invalid per rule | `tests/integration/validate.test.mjs` — T-VALIDATE-*; `tests/unit/valid-fixtures.test.mjs`, `tests/unit/invalid-fixtures.test.mjs`, `tests/unit/schemas.test.mjs` | Covered |
 | AC-29 | Root deployment on two origins + manual Pages checklist | `tests/browser/deploy-root.test.mjs` — T-DEPLOY-ROOT (automated part) | Gap (manual part): real GitHub Pages/custom-domain checklist (`docs/deploy-check.md`, Phase 8) is manual and pending the user |
 | AC-30 | Keyboard-only operation; contrast >= 4.5:1 | `tests/browser/accessibility.test.mjs` — T-A11Y (keyboard-only run, trap, aria, focus outline; both-themes contrast); `tests/unit/contrast.test.mjs` (anchor values); `tools/lib/contrast.mjs` | Covered |
-| AC-31 | Performance measured vs 14.2 budgets | — | Gap: Phase 7 by design (`docs/perf-results.md` not yet written; no target is claimed met — 14.5) |
+| AC-31 | Performance measured vs 14.2 budgets | `tools/perf-run.mjs` (`npm run test:perf`), `docs/perf-results.md`, `docs/perf-analysis.md` | Covered by measurement and report (Phase 7). 10 misses reported, not applied; decision is Gate G7 (user). Measurement gaps: T-PERF-DOM measured at mount only (24), not after Show more; T-PERF-CLS measured during load only, not during a search |
 | AC-32 | Third demo site without editing `cms/src` | — (procedure in Architecture.md 15.5) | Gap: the documented third-site check is executed in Phase 8 (step 8.3) |
 | AC-33 | Each module receives only its config section | `tests/unit/architecture.test.mjs` — T-ARCH R6 (static, `core/*`); `tests/unit/config.test.mjs` (sections isolated/freshly copied) | Covered with limitation: the AST R6 check covers `core/*`; for `ui/*`/`app.js` section-passing is by construction in `app.js` wiring (integration tests drive it with per-section fakes) but is not AST-checked |
-| AC-34 | CMS gzip payload reported vs budget | — | Gap: Phase 7 by design (T-PERF-PAYLOAD) |
+| AC-34 | CMS gzip payload reported vs budget | `tools/perf-run.mjs` T-PERF-PAYLOAD, `docs/perf-results.md` | Covered by report (Phase 7): 68,987 B gzip vs 60,000 B target (miss) and 80,000 B hard limit (under) |
 | AC-35 | History safety (12.3.1) | `tests/unit/state.test.mjs` — T-URL-HIST-1/3/4; `tests/integration/url-history.test.mjs` — T-URL-HIST-5; `tests/browser/url-history.test.mjs` — T-URL-BROWSER, T-URL-HOSTPUSH-1..3 | Covered |
 | AC-36 | Publication snapshot consistency (6.3.1) | `tests/integration/gen-data.test.mjs` — T-GEN-* (staged validate-then-publish, manifest last); `tests/integration/validate.test.mjs`; `tests/integration/loader.test.mjs` — T-RESYNC; `tests/browser/refresh.test.mjs` (7.6 recovery in Chromium); `tests/browser/failure-modes.test.mjs` — F-15 | Covered with limitation: the 15.6 publication-visibility checks (a)–(c) on a real deployment are manual (`docs/deploy-check.md`) |
 
@@ -93,7 +93,7 @@ Statuses:
 
 ## Manual items remaining (not gaps in automated coverage)
 
-- AC-26 manual part: oldest-device checklist (`docs/device-checklist.md`, Phase 8).
+- AC-26 manual part: oldest-device checklist (`docs/device-checklist.md`, written in Phase 7).
 - AC-29 manual part: GitHub Pages + custom-domain deployment checks and the
-  15.6 publication-visibility checks (a)–(c) (`docs/deploy-check.md`, Phase 8).
+  15.6 publication-visibility checks (a)–(c) (`docs/deploy-check.md`, written in Phase 7).
 - Gate G4/G5 visual reviews (person gates, Architecture.md/Instructions.md).
