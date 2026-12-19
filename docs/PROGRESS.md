@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 8   Step: 8.1   Status: done
+Phase: 8   Step: 8.2   Status: done
 Last updated: 2026-12-19   By: OpenCode session (Phase 8 unattended run)
-Summary: Step 8.1 done. `npm run build` produced `cms/dist` (version=1.0.0, 31 files, VERSION+FILES.sha256). Both sites re-vendored; `node tools/check-vendor.mjs` OK (2 sites). `npm test` 344 pass / 0 fail (includes browser suite); `lint:source` OK (22 files); `lint:css` OK (1 file).
+Summary: Step 8.2 done. Wrote `docs/integration.md` (15.3 six steps, five reserved URL params, destroy()-before-route-change per 12.3.1/AD-59, no reserved history.state key). Confirmed `docs/deploy-check.md` (15.6 incl. publication visibility checks a-c, PENDING) and `docs/device-checklist.md` (14.4, PENDING) already satisfied requirements. Expanded `README.md` (what it is, commands, scope, links to Architecture.md).
 
 ## Next step
-Step 8.2: write `docs/integration.md`, confirm `docs/deploy-check.md` / `docs/device-checklist.md`, write `README.md` (per 15.3/12.3.1/AD-59/15.6/14.4). Then continue 8.3-8.5 in order.
+Step 8.3: third-site check (AC-32) in a scratch copy without editing cms/src; run validate and parameterised smoke test over sites/*; delete scratch copy; record any missing step in docs/integration.md. Then 8.4-8.5.
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -24,7 +24,7 @@ Step 8.2: write `docs/integration.md`, confirm `docs/deploy-check.md` / `docs/de
 | 6 | steps complete (gate pending) | 2026-12-19 | `npm test` 344/344 after step 6.9 (`lint:source` OK 22 files, `lint:css` OK 1 file) | Steps 6.1–6.9 done: browser behaviour, dialog, URL/hostpush, freshness UI, failure modes, refresh, accessibility+contrast, limits, traceability (`docs/ac-traceability.md`). Two product bugs + one wart found and fixed by the new tests (dialog stale close event 6.3; category select value 6.6; debounce-window search overwrite 6.8), each with build/vendor rerun. `/phase-verify 6` + architect review still required. |
 | 6 (verify) | `/phase-verify 6` audit READY 2026-12-19 (`docs/VERIFY-6.md`); architect review of pushed repo pending | 2026-12-19 | `npm test` 344 pass / 0 fail; Phase 6 browser suites rerun 57/57; `lint:source` OK (22 files); `lint:css` OK (1 file) | Independent rerun by auditor; both sites validate 0/0; check-vendor OK (2 sites); no package/spec diff since `phase-5-ready`; step commits 6.1–6.9 present; AC-26/AC-29 manual parts and G4/G5 remain MANUAL. |
 | 7 (verify) | `/phase-verify 7` audit READY 2026-12-19 (`docs/VERIFY-7.md`); architect review of pushed repo pending | 2026-12-19 | `npm test` 344 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file); `npm run test:perf` exit 0 (49 verdicts, 10 misses reported) | Independent rerun by auditor; both sites validate 0/0; step commits 7.1–7.5 present; perf-results complete with misses reported (index long-task/CLS/render/payload); no D-16 fallback. Gate G7, device checklist, deploy/publication-visibility checklist, and AC-26 manual part remain MANUAL. |
-| 8 | in progress | 2026-12-19 | `npm test` 344/344 after step 8.1; `lint:source` OK (22 files); `lint:css` OK (1 file) | 8.1 done (build+vendor+check-vendor green). 8.2-8.5 pending. Pre-existing non-step commit `dc945ee chore(phase8-fix): Phase-8 Implementation` exists (touched perf/ac-traceability/INSTALL.txt) — workflow deviation recorded for architect. |
+| 8 | in progress | 2026-12-19 | `npm test` 344/344 after step 8.2; `lint:source` OK (22 files); `lint:css` OK (1 file) | 8.1 done (build+vendor+check-vendor green). 8.2 done (integration.md, README, deploy/device checklists confirmed). 8.3-8.5 pending. Pre-existing non-step commit `dc945ee chore(phase8-fix): Phase-8 Implementation` exists (touched perf/ac-traceability/INSTALL.txt) — workflow deviation recorded for architect. |
 
 ## AC coverage so far
 - AC-26 (lint part): source lint (step 1.6) + CSS lint (step 1.7) self-tests (T-COMPAT lint part). Feature-check-with-stubbed-globals and manual-device parts pending later phases.
