@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 8   Step: 8.4   Status: done
+Phase: 8   Step: 8.5   Status: done
 Last updated: 2026-12-19   By: OpenCode session (Phase 8 unattended run)
-Summary: Step 8.4 drift check done. Both sites validate (0 errors/0 warnings). All 28 scenario roots validated as classified (10 valid PASS, 18 intentionally-invalid FAIL incl. images/invalid-base schema-valid). Lints OK (source 22 files, css 1 file). T-ARCH/T-DEPS/T-MINISEARCH/T-VENDOR: 19 pass / 0 fail. Closure-language scan (closed/closure/holiday/shut) over cms/src, fixtures, site config/data: 1 hit in `cms/src/ui/dialog.js` comment ("dialog is closed" — dialog state, not shop-closure language); no hits in en.json/fixtures/data. `npm test` 344 pass / 0 fail.
+Summary: Step 8.5 done. Final acceptance checklist (Instructions.md section 11) executed and recorded below. Automated checks green (`npm test` 344 pass / 0 fail, lints green, validate green, build/vendor/check-vendor green, drift checks green). Manual items remain pending for the user and are NOT ticked.
 
 ## Next step
-Step 8.5: final acceptance run — execute the checklist of section 11 and write the result table into PROGRESS.md. Unticked manual items listed for the user, never ticked by the agent.
+Phase 8 exit: `/phase-verify 8` (new session) + architect review. Manual items pending: GitHub Pages/custom-domain/publication-visibility checks (`docs/deploy-check.md`) and real low-end Android run (`docs/device-checklist.md`); Gate G4/G5/G7 person confirmations.
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -24,7 +24,7 @@ Step 8.5: final acceptance run — execute the checklist of section 11 and write
 | 6 | steps complete (gate pending) | 2026-12-19 | `npm test` 344/344 after step 6.9 (`lint:source` OK 22 files, `lint:css` OK 1 file) | Steps 6.1–6.9 done: browser behaviour, dialog, URL/hostpush, freshness UI, failure modes, refresh, accessibility+contrast, limits, traceability (`docs/ac-traceability.md`). Two product bugs + one wart found and fixed by the new tests (dialog stale close event 6.3; category select value 6.6; debounce-window search overwrite 6.8), each with build/vendor rerun. `/phase-verify 6` + architect review still required. |
 | 6 (verify) | `/phase-verify 6` audit READY 2026-12-19 (`docs/VERIFY-6.md`); architect review of pushed repo pending | 2026-12-19 | `npm test` 344 pass / 0 fail; Phase 6 browser suites rerun 57/57; `lint:source` OK (22 files); `lint:css` OK (1 file) | Independent rerun by auditor; both sites validate 0/0; check-vendor OK (2 sites); no package/spec diff since `phase-5-ready`; step commits 6.1–6.9 present; AC-26/AC-29 manual parts and G4/G5 remain MANUAL. |
 | 7 (verify) | `/phase-verify 7` audit READY 2026-12-19 (`docs/VERIFY-7.md`); architect review of pushed repo pending | 2026-12-19 | `npm test` 344 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file); `npm run test:perf` exit 0 (49 verdicts, 10 misses reported) | Independent rerun by auditor; both sites validate 0/0; step commits 7.1–7.5 present; perf-results complete with misses reported (index long-task/CLS/render/payload); no D-16 fallback. Gate G7, device checklist, deploy/publication-visibility checklist, and AC-26 manual part remain MANUAL. |
-| 8 | in progress | 2026-12-19 | `npm test` 344/344 after step 8.4; `lint:source` OK (22 files); `lint:css` OK (1 file) | 8.1 build/vendor green. 8.2 docs done. 8.3 AC-32 scratch check passed. 8.4 drift check green (sites+28 scenarios classified, T-ARCH/DEPS/MINISEARCH/VENDOR 19 pass, closure scan: 1 comment hit only). 8.5 pending. Pre-existing non-step commit `dc945ee chore(phase8-fix): Phase-8 Implementation` — workflow deviation. |
+| 8 | steps complete (gate pending) | 2026-12-19 | `npm test` 344/344 after step 8.5; `lint:source` OK (22 files); `lint:css` OK (1 file) | 8.1 build/vendor green. 8.2 docs done. 8.3 AC-32 scratch check passed. 8.4 drift check green (sites+28 scenarios classified, T-ARCH/DEPS/MINISEARCH/VENDOR 19 pass, closure scan: 1 comment hit only). 8.5 final acceptance table written; manual items left pending for user. Pre-existing non-step commit `dc945ee chore(phase8-fix): Phase-8 Implementation` — workflow deviation. |
 
 ## AC coverage so far
 - AC-26 (lint part): source lint (step 1.6) + CSS lint (step 1.7) self-tests (T-COMPAT lint part). Feature-check-with-stubbed-globals and manual-device parts pending later phases.
@@ -103,6 +103,31 @@ Step 8.5: final acceptance run — execute the checklist of section 11 and write
 - AC-17: the R7 test does not scan documentation, so the deferral-note exception for documentation is unenforced by test.
 - No Phase 2 AC in the list above is without a covering test at its Phase 2 scope; every remainder above is a later-phase part, listed here rather than claimed.
 
+
+## Final acceptance (Instructions.md section 11) — step 8.5
+
+Evaluated 2026-12-19. Manual items are listed as PENDING and are not ticked.
+
+| # | Checklist item (section 11) | Status | Evidence / note |
+|---|---|---|---|
+| 1 | `npm test` green (unit, integration, browser) on a clean checkout after `npm install`; `npm run lint:source` and `npm run lint:css` green. | PASS (this run) | `npm test` 344 pass / 0 fail (step 8.5). `lint:source` OK (22 files). `lint:css` OK (1 file). Clean-checkout-after-install not re-proven in this run (workspace is the working repo); commands are the documented ones. |
+| 2 | `dependencies` equals exactly `{ "minisearch": "7.2.0" }`; `devDependencies` are the approved four; vendored MiniSearch byte-identical with provenance and licence (AC-27). | PASS | T-DEPS/T-MINISEARCH pass (step 8.4 rerun). `package.json` has exact minisearch 7.2.0 + approved devDeps ajv/sharp/playwright/acorn. Vendored file/provenance/licence verified by tests. |
+| 3 | Every valid fixture passes the validator and every invalid fixture fails for its intended rule; each CR-01..CR-13 has a failing fixture; s10001 is rejected (AC-19, AC-28). | PASS | T-VALIDATE-* (step 1.5) + scenario validation drift check (step 8.4: 28 roots classified as expected) + `tests/integration/gen-perf.test.mjs` (s10001 rejected, CR-05). |
+| 4 | Demo sites mount without console errors; only eligible products appear; no quantity anywhere (AC-01, AC-03, AC-04); mounting never rejects (AC-02). | PASS (automated scope) | Browser mount/smoke/behaviour/failure-modes tests + T-MOUNT/T-LOAD-UI pass; guards/dataset tests assert no qty; both sites validate and smoke (steps 8.3/8.4). G4/G5 person view remains MANUAL. |
+| 5 | Search runs over in-memory records through MiniSearch with the golden behaviours and deterministic ordering, with no absolute field-ordering claim (AC-05, AC-06, AC-09); filters, sort and availability chips behave per 8.7 (AC-07, AC-08). | PASS | T-SEARCH*/T-RANK/T-FILTER/T-SORT/T-SEARCH-UI pass; architecture R2 enforces vendor import boundary. |
+| 6 | URL and history: five reserved parameters only; host fragment and foreign parameters preserved; no `history.back()/forward()/go()`; host state passed unchanged; host pushes never undone (AC-10, AC-35). | PASS | T-URL-*/T-URL-BROWSER/T-URL-HOSTPUSH-1..3 pass; source-scan/spy for back/forward/go in tests. |
+| 7 | Banner text exactly `Stock information may be out of date.`; 36 h boundary tests; no closure language (AC-11, AC-12). | PASS (scoped) | T-FRESH-* / T-FRESH-UI / i18n-en parity pass. Closure scan (step 8.4) found no closure language in en.json/fixtures/site data; 1 code comment in `cms/src/ui/dialog.js` contains "closed" (dialog state) — not a shipped user string or fixture. |
+| 8 | Atomic refresh and manifest-only update behaviours (AC-13, AC-14, AC-15); configuration rules (AC-16); no shard or partial-result mechanism (AC-17); fatal initial-load failures (AC-18). | PASS | T-REFRESH/refresh browser tests, T-CONFIG-*, T-ARCH R7 (no `shard` token in cms/src/schemas/fixtures/sites) pass. |
+| 9 | Image safety and fallback (AC-20, AC-21); price formatting without rounding (AC-22). | PASS | T-IMG-*/image-fallback browser tests, T-PRICE/format/guards tests pass. |
+| 10 | CSS lint and T-ISO-1..5 on both sites (AC-23); `destroy()` leaves nothing (AC-24); every triggerable failure mode has a test (AC-25). | PASS with recorded gaps | lint:css + T-ISO-1..5 pass. destroy cleanup covered by mount/smoke/isolation tests. Triggerable failure modes covered by T-LOAD-UI/F-row tests; F-02/F-22/F-27/F-28 recorded as untestable via browser fault injection without sabotaging product code (A-20, docs/ac-traceability.md) — not faked. |
+| 11 | ES2020 and banned-API lint, stubbed feature-check test (AC-26); keyboard and contrast tests (AC-30); third-site procedure without editing `cms/src` (AC-32); module configuration isolation (AC-33). | PASS (automated scope) + MANUAL part | lint:source/T-COMPAT pass; feature-check/failure-modes browser coverage exists; T-A11Y + contrast tests pass; step 8.3 AC-32 scratch check passed with no cms/src edits (gen-data --site allowlist gap recorded in docs/integration.md). AC-33 static R6 covers core/* (ui/app isolation checked by convention/tests as recorded). Real-device/manual AC-26 part pending. |
+| 12 | Publication snapshot consistency in the generator and validator; no cross-file validation in the CMS beyond guards; no text assumes GitHub Pages ordering or atomicity (AC-36). | PASS (scoped) | T-GEN* / validate / generator staging-validate-then-publish (manifest last) covered. CMS runtime uses guards+loader; no cross-file validator in runtime. Manual publication-visibility checks pending (item 16). |
+| 13 | `cms/dist` built, both sites vendored and passing, `check-vendor` green; root deployment on two origins (AC-29 automated). | PASS (automated) | Step 8.1 build/vendor/check-vendor green. T-DEPLOY-ROOT passes on two origins for both sites. Real GitHub Pages/custom-domain deployment remains MANUAL. |
+| 14 | `docs/perf-results.md` complete with misses reported (AC-31, AC-34); `docs/ac-traceability.md` shows a test or a reasoned gap for every AC. | PASS | perf-results.md contains runs/medians/p90/misses (index long-task/CLS/render/payload) and no D-16 fallback. ac-traceability.md maps AC-01..36 with statuses/gaps. |
+| 15 | **Pending for the user (not tickable by the agent):** the GitHub Pages and custom-domain checks including the publication visibility checks (`docs/deploy-check.md`, AC-29); the real low-end Android run (`docs/device-checklist.md`, AC-26, 14.2). | MANUAL PENDING (user) | `docs/deploy-check.md` and `docs/device-checklist.md` exist with PENDING USER EXECUTION status; no results fabricated. |
+| 16 | No code, data or fixture contains a real business, brand or personal detail; no Scope B component was built; `docs/PROGRESS.md` is final with open questions listed. | PASS (agent-observed) | Demo sites/fixtures use fictional names only (spot-checked; no real business data introduced by agent). No POS/Sync/Publisher backend/DB/auth/framework added (Scope A only). PROGRESS.md updated with open questions (Q1 non-blocking, Q2 resolved, Q3 non-blocking) and manual items listed. |
+
+Manual items pending for the user (not ticked): deploy-check.md (GitHub Pages/custom-domain + publication visibility a-c), device-checklist.md (real low-end Android), Gate G4/G5/G7 person confirmations, AC-26 real-device part.
 ## Decisions made during implementation
 Already approved by the user (`Instructions.md` 0.2), recorded here per step 0.6. These are user decisions, not implementation decisions:
 
@@ -175,14 +200,14 @@ Implementation decisions (inside the freedom Architecture.md leaves):
 - Phase 0 exit check (2026-12-13): re-verified Node, exact pins, lockfile, all 37 section-3.1 directories, `cms/VERSION`, Chromium launch, project config parsing and `.opencode` discovery — all PASS. Live `/phase-plan 1` still unverifiable from the CLI: fresh probes at exit check still returned HTTP 530 (default route) / ECONNREFUSED (local omniroute). Remaining VERIFY items are listed under *Manual items pending* and Q1.
 
 ## Stubs and known gaps
-Real scripts now: `validate` (step 1.5), `vendor:lib` (step 1.8), `test` / `test:unit` / `test:integration` (wired in step 1.5; `npm test` = unit + integration, 214/214 measured 2026-12-18 after step 3.6), `gen-data` via `node tools/gen-data.mjs` (steps 3.1–3.5), `serve` (step 3.6). Remaining stubs print "not implemented in this phase" and exit 0:
-- (`lint:source`/`lint:css` replaced in steps 1.6/1.7; `lint:source` now lints 12 files incl. the vendored `minisearch.js` as parse-only; `lint:css` still lints 0 files)
-- `build`, `vendor` → replaced in Phase 5
-- `test:browser` → basic form replaced in Phase 5; full browser suite in Phase 6
+No Phase 0 stubs remain. Real scripts: validate, vendor:lib, test/test:unit/test:integration/test:browser, lint:source/lint:css, build, vendor, gen-data, serve, perf-run. Known gaps: F-02/F-22/F-27/F-28 untestable via browser fault injection without sabotaging product code (A-20); AC-26 real-device/manual part pending; AC-29 GitHub Pages/custom-domain/publication-visibility checks pending (docs/deploy-check.md); device checklist pending (docs/device-checklist.md); gen-data `--site` CLI accepts only two built-in names (count/out workaround documented in docs/integration.md); AD-27 for `ui/*` and `app.js` not AST-enforced (recorded).
 
 ## Manual items pending (user)
-- (done) Release gate G1 before Phase 2 begins — released by the user 2026-12-15; step 2.1 completed.
-- Make the first Git commit (and every later commit) when ready; the agent does not commit unless explicitly asked or authorised.
+- (done) Release gate G1 before Phase 2 begins — released by the user 2026-12-15.
+- Run `/phase-verify 8` (new session) and architect review of pushed repository (phase 8 gate).
+- GitHub Pages/custom-domain checks including publication visibility checks (a)–(c): execute and record `docs/deploy-check.md` (AC-29 manual part). Do not tick by agent.
+- Real low-end Android run: execute and record `docs/device-checklist.md` (AC-26/14.2 manual part). Do not tick by agent.
+- Person gates still pending: G4/G5/G7 visual/real-device confirmations.
 - In the OpenCode TUI, run `/phase-plan 0` and confirm it runs with the `plan` agent and edits nothing (VERIFY (b); CLI model routes were unreachable during step 0.5).
 - Answer Q1 (connected model and usable context window) when convenient.
 
