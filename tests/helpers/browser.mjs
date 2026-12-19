@@ -9,6 +9,7 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
 import { startServer as startToolsServer } from "../../tools/serve.mjs";
 
@@ -77,11 +78,25 @@ export async function startMappedServer({ dataRoot = null, imgRoot = null, confi
       const data = await readFile(file);
       const ext = path.extname(file).toLowerCase();
       const base = path.basename(file);
-      res.writeHead(200, {
-        "content-type": MIME.get(ext) || "application/octet-stream",
+      const contentType = MIME.get(ext) || "application/octet-stream";
+      const headers = {
+        "content-type": contentType,
         "cache-control": base.startsWith("manifest") ? "no-cache" : "public, max-age=600",
-      });
-      res.end(data);
+        "vary": "Accept-Encoding",
+      };
+      const accept = String(req.headers["accept-encoding"] || "");
+      const compressible = /^(text\/|application\/json|image\/svg\+xml)/.test(contentType);
+      if (compressible && /\bgzip\b/.test(accept) && data.length >= 256) {
+        const gz = gzipSync(data);
+        headers["content-encoding"] = "gzip";
+        headers["content-length"] = String(gz.length);
+        res.writeHead(200, headers);
+        res.end(req.method === "HEAD" ? undefined : gz);
+        return;
+      }
+      headers["content-length"] = String(data.length);
+      res.writeHead(200, headers);
+      res.end(req.method === "HEAD" ? undefined : data);
     } catch {
       res.writeHead(404);
       res.end("not found");
