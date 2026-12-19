@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 8   Step: 8.3   Status: done
+Phase: 8   Step: 8.4   Status: done
 Last updated: 2026-12-19   By: OpenCode session (Phase 8 unattended run)
-Summary: Step 8.3 done (AC-32). Scratch third site (`sites/harbor-books`) created by copying sunrise-kirana, config edited (name/theme/paths.data), data generated with `node tools/gen-data.mjs --count 10 --out sites/harbor-books --seed harbor` (workaround: `--site <name>` only accepts the two built-in names), vendored, validated (0 errors/0 warnings), browser-smoked (9 cards, no console errors) plus both existing sites smoked. Scratch copy deleted. Missing step recorded in `docs/integration.md`. No `cms/src` edits.
+Summary: Step 8.4 drift check done. Both sites validate (0 errors/0 warnings). All 28 scenario roots validated as classified (10 valid PASS, 18 intentionally-invalid FAIL incl. images/invalid-base schema-valid). Lints OK (source 22 files, css 1 file). T-ARCH/T-DEPS/T-MINISEARCH/T-VENDOR: 19 pass / 0 fail. Closure-language scan (closed/closure/holiday/shut) over cms/src, fixtures, site config/data: 1 hit in `cms/src/ui/dialog.js` comment ("dialog is closed" — dialog state, not shop-closure language); no hits in en.json/fixtures/data. `npm test` 344 pass / 0 fail.
 
 ## Next step
-Step 8.4: drift check — validate on all sites and scenarios, run lints, T-ARCH, T-DEPS, T-MINISEARCH, T-VENDOR, and string scan for closure language (AC-12). Then 8.5.
+Step 8.5: final acceptance run — execute the checklist of section 11 and write the result table into PROGRESS.md. Unticked manual items listed for the user, never ticked by the agent.
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -24,7 +24,7 @@ Step 8.4: drift check — validate on all sites and scenarios, run lints, T-ARCH
 | 6 | steps complete (gate pending) | 2026-12-19 | `npm test` 344/344 after step 6.9 (`lint:source` OK 22 files, `lint:css` OK 1 file) | Steps 6.1–6.9 done: browser behaviour, dialog, URL/hostpush, freshness UI, failure modes, refresh, accessibility+contrast, limits, traceability (`docs/ac-traceability.md`). Two product bugs + one wart found and fixed by the new tests (dialog stale close event 6.3; category select value 6.6; debounce-window search overwrite 6.8), each with build/vendor rerun. `/phase-verify 6` + architect review still required. |
 | 6 (verify) | `/phase-verify 6` audit READY 2026-12-19 (`docs/VERIFY-6.md`); architect review of pushed repo pending | 2026-12-19 | `npm test` 344 pass / 0 fail; Phase 6 browser suites rerun 57/57; `lint:source` OK (22 files); `lint:css` OK (1 file) | Independent rerun by auditor; both sites validate 0/0; check-vendor OK (2 sites); no package/spec diff since `phase-5-ready`; step commits 6.1–6.9 present; AC-26/AC-29 manual parts and G4/G5 remain MANUAL. |
 | 7 (verify) | `/phase-verify 7` audit READY 2026-12-19 (`docs/VERIFY-7.md`); architect review of pushed repo pending | 2026-12-19 | `npm test` 344 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file); `npm run test:perf` exit 0 (49 verdicts, 10 misses reported) | Independent rerun by auditor; both sites validate 0/0; step commits 7.1–7.5 present; perf-results complete with misses reported (index long-task/CLS/render/payload); no D-16 fallback. Gate G7, device checklist, deploy/publication-visibility checklist, and AC-26 manual part remain MANUAL. |
-| 8 | in progress | 2026-12-19 | `npm test` 344/344 after step 8.3; `lint:source` OK (22 files); `lint:css` OK (1 file) | 8.1 build/vendor/check-vendor green. 8.2 docs done. 8.3 third-site scratch check passed (AC-32) without cms/src edits; gen-data --site allowlist gap recorded in integration.md. 8.4-8.5 pending. Pre-existing non-step commit `dc945ee chore(phase8-fix): Phase-8 Implementation` exists — workflow deviation recorded for architect. |
+| 8 | in progress | 2026-12-19 | `npm test` 344/344 after step 8.4; `lint:source` OK (22 files); `lint:css` OK (1 file) | 8.1 build/vendor green. 8.2 docs done. 8.3 AC-32 scratch check passed. 8.4 drift check green (sites+28 scenarios classified, T-ARCH/DEPS/MINISEARCH/VENDOR 19 pass, closure scan: 1 comment hit only). 8.5 pending. Pre-existing non-step commit `dc945ee chore(phase8-fix): Phase-8 Implementation` — workflow deviation. |
 
 ## AC coverage so far
 - AC-26 (lint part): source lint (step 1.6) + CSS lint (step 1.7) self-tests (T-COMPAT lint part). Feature-check-with-stubbed-globals and manual-device parts pending later phases.
