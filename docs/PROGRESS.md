@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 7   Step: 7.3   Status: done
+Phase: 7   Step: 7.4   Status: done
 Last updated: 2026-12-19   By: OpenCode session (Phase 7 unattended run)
-Summary: Steps 7.2+7.3 done. `tools/perf-run.mjs` (`npm run test:perf`, outside npm test/gate) measured P4+P6 (5 runs, s500/s5000/s10000) mount marks/sizes/CLS/DOM/long-task and the 14.3 in-page search(20)/filter(12) benchmark (5 runs). Raw JSON in `build/perf/` (not committed). Misses (reported, not hidden): index longest task >100ms (P4 153/180/328ms for s500/s5000/s10000), CLS 0.14, s10000 render 152.8ms P4 / 269.6ms P6 (targets 100/150), payload gzip 68987 B (target 60k, hard 80k). Sizes/e2e/search/filter within targets after gzip-correct measurement. `npm test` 344 pass / 0 fail, `lint:source` OK (23 files), `lint:css` OK (1 file).
+Summary: Step 7.4 done. Wrote `docs/perf-results.md` with machine/Node/Chromium versions, P4/P6 settings, raw runs + median + p90 (search p95), verdicts vs 14.2 targets, and explicit "What was NOT measured". Misses reported honestly (index longest task >100ms all sizes; CLS 0.14; s10000 render 152.8/269.6ms; payload gzip 68987 B over 60k target but under 80k hard limit). No D-16 fallback applied; no ranking/config tuning.
 
 ## Next step
-Step 7.4: write `docs/perf-results.md` with machine/versions/settings/raw+median+p90/verdicts and explicit "not measured"; record misses honestly (no D-16). Then 7.5 manual checklists pending.
+Step 7.5: record manual items pending (real low-end Android run -> docs/device-checklist.md; GitHub Pages checks -> docs/deploy-check.md). Do not fabricate results.
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
