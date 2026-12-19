@@ -72,3 +72,27 @@ test("T-VENDOR: real repo dist is vendored into both demo sites (check-vendor pa
   assert.equal(result.ok, true, result.errors.join("\n"));
   assert.ok(result.sitesChecked >= 2);
 });
+
+test("T-VENDOR: a stale cms/dist (src edited, build not re-run) fails check-vendor", () => {
+  const root = makeTempRoot();
+  try {
+    buildCms(root);
+    vendorSite(root, join(root, "sites", "demo"));
+    assert.equal(checkVendor(root).ok, true);
+
+    // Edit a source file without rebuilding: dist and vendored copies still agree with each other,
+    // but dist no longer matches src, so the check must fail.
+    const srcFile = join(root, "cms", "src", "core", "state.js");
+    writeFileSync(srcFile, readFileSync(srcFile, "utf8") + "\n// edited after build\n");
+    const stale = checkVendor(root);
+    assert.equal(stale.ok, false);
+    assert.ok(stale.errors.some((e) => e.includes("stale") && e.includes("core/state.js")), stale.errors.join("\n"));
+
+    // Rebuilding and re-vendoring clears it.
+    buildCms(root);
+    vendorSite(root, join(root, "sites", "demo"));
+    assert.equal(checkVendor(root).ok, true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

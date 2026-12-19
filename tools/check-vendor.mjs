@@ -37,9 +37,25 @@ export function checkVendor(root = repoRoot, siteDirs = null) {
   const sites = siteDirs && siteDirs.length > 0 ? siteDirs : listSites(root);
   if (sites.length === 0) return { ok: false, errors: ["no sites found to check"] };
 
-  const distFiles = walkFiles(distDir).map((f) => relative(distDir, f).split(String.fromCharCode(92)).join('/'));
   const errors = [];
 
+  // cms/dist must be a fresh copy of cms/src (a stale dist would be vendored and deployed silently).
+  // VERSION and FILES.sha256 are written by the build and have no counterpart in src.
+  const srcDir = join(root, "cms", "src");
+  if (statSync(srcDir, { throwIfNoEntry: false })?.isDirectory()) {
+    const norm = (base, f) => relative(base, f).split(String.fromCharCode(92)).join("/");
+    const srcFiles = walkFiles(srcDir).map((f) => norm(srcDir, f));
+    const distNow = walkFiles(distDir).map((f) => norm(distDir, f)).filter((r) => r !== "VERSION" && r !== "FILES.sha256");
+    const srcSet = new Set(srcFiles);
+    const distNowSet = new Set(distNow);
+    for (const rel of srcFiles) {
+      if (!distNowSet.has(rel)) errors.push(`cms/dist is stale: missing ${rel} (run npm run build)`);
+      else if (!readFileSync(join(srcDir, rel)).equals(readFileSync(join(distDir, rel)))) errors.push(`cms/dist is stale: differs ${rel} (run npm run build)`);
+    }
+    for (const rel of distNow) if (!srcSet.has(rel)) errors.push(`cms/dist is stale: extra file ${rel} (run npm run build)`);
+  }
+
+  const distFiles = walkFiles(distDir).map((f) => relative(distDir, f).split(String.fromCharCode(92)).join('/'));
   for (const siteDir of sites) {
     const cmsDir = join(siteDir, "cms");
     const cmsStat = statSync(cmsDir, { throwIfNoEntry: false });

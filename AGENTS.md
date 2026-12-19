@@ -30,6 +30,7 @@ The user only runs commands and does not read intermediate output. An architect 
 - One step at a time: after each step run its tests, fix failures, update `docs/PROGRESS.md`, commit through the tool, and stop at the step boundary.
 - Never hide a failing test: no skipping, no weakening an assertion to pass.
 - Report measured numbers honestly, including misses. Targets are not results.
+- Whenever anything under `cms/src/` changes, run `npm run build` and then `npm run vendor` before committing, so `cms/dist/` and both sites' `cms/` copies match the source. The commit gate runs `node tools/check-vendor.mjs` and refuses the commit otherwise.
 - Generated image bytes depend on the platform's SVG text renderer and fonts. Tests compare image format, size and ids, never image bytes against committed files or another machine. Ids and hashes of data files never depend on image bytes.
 - Browser tests need Chromium, which the user installs (`npx playwright install chromium`). If Chromium is missing, record the browser-dependent checks as MANUAL and finish every step that does not need it; do not block the whole phase for it.
 - Anything needing a real GitHub Pages deployment, a real device, or the network is **manual** and left to the user; never fabricate its result. List it under "Manual" in `docs/VERIFY-<n>.md`.

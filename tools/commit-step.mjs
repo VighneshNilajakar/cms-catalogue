@@ -25,6 +25,8 @@ const FORBIDDEN = [
   /(^|\/)\.env(\.|$)/,
 ];
 const GATE = ["npm test", "npm run lint:source", "npm run lint:css"];
+// From Phase 5 on, the vendored copies and cms/dist must match cms/src (check-vendor).
+if (existsSync("tools/check-vendor.mjs")) GATE.push("node tools/check-vendor.mjs");
 
 function git(args, opts = {}) {
   const r = spawnSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, ...opts });
@@ -167,7 +169,7 @@ function cmdCommit(kind, pos, flags) {
     }
   }
   const subject = subjectFor(kind, id, title);
-  const fullBody = [body, kind === "commit" ? `Gate: npm test (${tests} pass), lint:source OK, lint:css OK` : "Gate: NOT RUN (blocked checkpoint)"].filter(Boolean).join("\n\n");
+  const fullBody = [body, kind === "commit" ? `Gate: npm test (${tests} pass), lint:source OK, lint:css OK, check-vendor OK` : "Gate: NOT RUN (blocked checkpoint)"].filter(Boolean).join("\n\n");
   const hash = commitAll(subject, fullBody);
   if (hash === null) {
     console.log(`NOTHING TO COMMIT for ${id} (working tree already matches HEAD)`);
@@ -187,7 +189,7 @@ function cmdReady(pos, flags) {
   currentBranch();
   guards();
   const { tests } = runGate();
-  const hash = commitAll(`phase(${phase}): verified READY`, `Gate: npm test (${tests} pass), lint:source OK, lint:css OK\nReport: ${report}`);
+  const hash = commitAll(`phase(${phase}): verified READY`, `Gate: npm test (${tests} pass), lint:source OK, lint:css OK, check-vendor OK\nReport: ${report}`);
   const tag = `phase-${phase}-ready`;
   const t = git(["tag", "-f", tag]);
   if (t.code !== 0) fail(4, `git tag failed: ${t.err}`);

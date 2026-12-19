@@ -30,7 +30,7 @@ function safePath(root, urlPath) {
 
 async function startSiteServer(siteName) {
   const root = path.join(REPO, "sites", siteName);
-  const server = createServer(async (req, res) => {
+  const handler = async (req, res) => {
     try {
       const full = safePath(root, req.url || "/");
       if (!full) { res.writeHead(403); res.end("forbidden"); return; }
@@ -45,13 +45,27 @@ async function startSiteServer(siteName) {
       res.writeHead(404);
       res.end("not found");
     }
-  });
-  await new Promise((resolve) => server.listen({ port: 0, host: "::", ipv6Only: false }, resolve));
+  };
+  // Loopback only (never all interfaces): IPv4 first, then the same port on IPv6 loopback when the
+  // machine supports it, so "localhost" works whichever address family the browser tries first.
+  const server = createServer(handler);
+  await new Promise((resolve) => server.listen({ port: 0, host: "127.0.0.1" }, resolve));
   const address = server.address();
   const port = typeof address === "object" && address ? address.port : 0;
+  const servers = [server];
+  try {
+    const v6 = createServer(handler);
+    await new Promise((resolve, reject) => {
+      v6.once("error", reject);
+      v6.listen({ port, host: "::1", ipv6Only: true }, resolve);
+    });
+    servers.push(v6);
+  } catch {
+    // No IPv6 loopback here (some containers and CI machines); IPv4 alone is enough.
+  }
   return {
     port,
-    close: () => new Promise((resolve) => server.close(() => resolve())),
+    close: () => Promise.all(servers.map((s) => new Promise((resolve) => s.close(() => resolve())))),
   };
 }
 
