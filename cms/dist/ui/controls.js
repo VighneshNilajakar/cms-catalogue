@@ -106,7 +106,9 @@ export function createControls({
   }
 
   function renderCategoryOptions(view) {
-    const { dataset, counts, selected, catalogue, collator, orderById } = view;
+    // app.js passes the current category as `cat` (like q/av/sort); it was
+    // destructured as `selected` here, so the select always reset to "".
+    const { dataset, counts, cat: selected, catalogue, collator, orderById } = view;
     clearChildren(categorySelect);
     categorySelect.appendChild(option("", t("categoryAll"), false));
     const infoById = { byId: new Map(), collator };
