@@ -46,3 +46,14 @@ Node timings (unthrottled, warm): guards 18 ms, dataset build 30 ms, each 500-do
 - **T-PERF-DOM** counts cards at mount only (24). The spec asks for a count after scrolling and Show more. By the rendering policy in section 5 and `cms/src/app.js` (`instance.ui.pages += 1`), `Show more` has no page cap, so the DOM grows by 24 cards per click (120 after five clicks, up to the full result set). The `≤ ~100` target is therefore not measured, and not guaranteed by design. Decision needed: cap pages, or reword the target.
 - **T-PERF-CLS** observes load only. The spec asks for load and one search.
 - Neither gap changes a reported verdict above. Both should be closed before the numbers are used for a final decision.
+
+## G7 decisions applied (2026-12-19)
+
+Approved by the user: host-side CLS reserve, yields between load stages, cached default order, card cap. Payload miss accepted and recorded (68,987 B gzip vs 60,000 B target; hard limit 80,000 B not exceeded).
+
+- Host CLS reserve: `is-loading` class and `min-height: 100vh` in both demo sites and the test host page; removed on `cms:ready` / `cms:error` / 20 s. Architect probe on the demo site at P4: CLS 0 (was 0.86 when jumping to `#catalogue` early).
+- Stage yields: `yieldToEventLoop()` (MessageChannel, `setTimeout` fallback) after data download, after guards, after dataset build, after ordering, and before the first render. Architect probe at P4: longest task after data fetch s500 136-164 ms to 56-58 ms; s10000 202-274 ms to 107-153 ms.
+- Cached default order: with no text query, `runQuery` sorts eligible products once per dataset, locale and sort and filters the sorted list; `app.js` primes the default order in its own task before the index build. Tests: `tests/unit/query-order-cache.test.mjs`.
+- Card cap: `MAX_CARDS_IN_DOM = 100` in `cms/src/ui/cards.js`; with page size 24 the list stops at 96 cards and Show more is hidden. No new string was added (the string set is fixed by 17.2), so there is no "limit reached" message; the result count still shows every match. Tests: `tests/unit/cards-cap.test.mjs`, `T-DOM-CAP` in `tests/browser/limits.test.mjs`.
+
+Re-run `npm run test:perf` on the Windows machine to replace the architect probe figures with measured results, then update `docs/perf-results.md`.

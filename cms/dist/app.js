@@ -740,6 +740,27 @@ export function createInstance(container, deps) {
     }
   }
 
+  // Yield to the event loop between the heavy synchronous stages so no
+  // single task covers guards, dataset build, ordering and index build
+  // together (G7, 14.2: no single task longer than 100 ms).
+  // A MessageChannel message is a separate task without the timer clamp and
+  // does not depend on timers (hosts and tests may fake them); setTimeout is
+  // the fallback.
+  function yieldToEventLoop() {
+    return new Promise((resolve) => {
+      if (typeof MessageChannel === "function") {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => {
+          channel.port1.close();
+          resolve();
+        };
+        channel.port2.postMessage(0);
+      } else {
+        setTimeout(resolve, 0);
+      }
+    });
+  }
+
   async function buildSnapshotFromManifest(manifestValue, loader) {
     const loaded = await loader.loadDataFiles(manifestValue);
     if (!loaded.ok) {
@@ -747,6 +768,7 @@ export function createInstance(container, deps) {
       const code = loaded.error.code === "PARSE" ? kind[2] : kind[1];
       return { ok: false, code, cause: loaded.error };
     }
+    await yieldToEventLoop();
     const docs = loaded.value;
     const taxonomyGuard = guardTaxonomy(docs.taxonomy);
     if (taxonomyGuard.value === null) {
@@ -762,6 +784,7 @@ export function createInstance(container, deps) {
       return { ok: false, code: "E_STOCK_INVALID", cause: { code: "E_STOCK_INVALID" } };
     }
     logDiagnostics([...taxonomyGuard.issues, ...catalogGuard.issues, ...stockGuard.issues]);
+    await yieldToEventLoop();
     const dataset = buildDataset({
       manifest: docs.manifest,
       taxonomy: taxonomyGuard.value,
@@ -771,6 +794,15 @@ export function createInstance(container, deps) {
       defaultLang: instance.sections.ui.defaultLang,
     });
     logDiagnostics(dataset.diagnostics);
+    await yieldToEventLoop();
+    // Prime the default order now, in its own task, so the first render does
+    // not pay for sorting every eligible product (G7). runQuery keeps the
+    // sorted order per dataset; no text query is involved so no index is needed.
+    runQuery({ dataset }, { q: "", cat: null, av: null, sort: null }, {
+      defaultSort: instance.sections.catalogue.defaultSort,
+      locale: instance.sections.ui.locale,
+    });
+    await yieldToEventLoop();
     const indexed = dataset.eligible.map((product) => ({
       ...product,
       categoryText: categoryTextFor(dataset, product),
@@ -902,6 +934,9 @@ export function createInstance(container, deps) {
             : "search index";
       return fatal(built.code, phase, built.cause);
     }
+    if (instance.destroyed) return { ok: false, error: { code: "ABORT" } };
+    // Keep the last index chunk and the first render in separate tasks (G7).
+    await yieldToEventLoop();
     if (instance.destroyed) return { ok: false, error: { code: "ABORT" } };
     instance.snapshot = built.snapshot;
     instance.status = "ready";

@@ -35,6 +35,49 @@ function makeCollator(locale) {
   }
 }
 
+// WeakMap<dataset, Map<"locale|sortKey", eligible[] sorted>>. With no text
+// query the order depends only on the dataset, the locale and the effective
+// sort, and filtering a sorted list keeps it sorted (every comparator ends
+// with id, so the order is total). The full sort therefore runs once per
+// (dataset, locale, sort) instead of on every filter change. Cached arrays
+// are never handed out: callers always receive a copy.
+const orderCache = new WeakMap();
+
+function noQuerySortKey(sort, defaultSort) {
+  if (sort === "name" || sort === "price_asc" || sort === "price_desc") return sort;
+  return defaultSort;
+}
+
+function noQueryComparator(key, byName, byIdAsc) {
+  if (key === "price_asc" || key === "price_desc") {
+    const direction = key === "price_asc" ? 1 : -1;
+    return (a, b) => {
+      if (a.price !== b.price) return direction * (a.price - b.price);
+      const nameDiff = byName(a, b);
+      return nameDiff !== 0 ? nameDiff : byIdAsc(a, b);
+    };
+  }
+  return (a, b) => {
+    const diff = byName(a, b);
+    return diff !== 0 ? diff : byIdAsc(a, b);
+  };
+}
+
+function sortedEligible(dataset, key, locale, byName, byIdAsc) {
+  let perDataset = orderCache.get(dataset);
+  if (perDataset === undefined) {
+    perDataset = new Map();
+    orderCache.set(dataset, perDataset);
+  }
+  const cacheKey = `${locale ?? ""}|${key}`;
+  let sorted = perDataset.get(cacheKey);
+  if (sorted === undefined) {
+    sorted = [...dataset.eligible].sort(noQueryComparator(key, byName, byIdAsc));
+    perDataset.set(cacheKey, sorted);
+  }
+  return sorted;
+}
+
 function textHits(snapshot, rawQuery) {
   const key = normalize(rawQuery ?? "");
   let perSnapshot = hitsCache.get(snapshot);
@@ -66,9 +109,24 @@ export function runQuery(snapshot, uiState, options) {
     // 1. Text hits (null = no text filter: all eligible, catalogue order).
     const hits = hasQuery ? textHits(snapshot, ui.q) : null;
     let pool;
+    let presorted = false;
     const scoreById = new Map();
+    const byIdAsc = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    const byName = (a, b) => collator.compare(a.nameText, b.nameText);
     if (hits === null || hits === undefined) {
-      pool = [...dataset.eligible];
+      if (hasQuery) {
+        pool = [...dataset.eligible];
+      } else {
+        // No text query: start from the cached sorted order (see above).
+        pool = sortedEligible(
+          dataset,
+          noQuerySortKey(ui.sort ?? null, defaultSort),
+          opts.locale,
+          byName,
+          byIdAsc,
+        );
+        presorted = true;
+      }
     } else {
       pool = [];
       for (const hit of hits) {
@@ -102,8 +160,6 @@ export function runQuery(snapshot, uiState, options) {
 
     // 5. Sorting (8.7). Every comparator ends with id: never rely on
     //    Array.prototype.sort stability.
-    const byIdAsc = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-    const byName = (a, b) => collator.compare(a.nameText, b.nameText);
     const byRelevance = (a, b) => {
       const diff = (scoreById.get(b.id) ?? 0) - (scoreById.get(a.id) ?? 0);
       if (diff !== 0) return diff;
@@ -140,7 +196,7 @@ export function runQuery(snapshot, uiState, options) {
         return diff !== 0 ? diff : byIdAsc(a, b);
       };
     }
-    const ordered = [...afterCategory].sort(comparator);
+    const ordered = presorted ? afterCategory.slice() : [...afterCategory].sort(comparator);
 
     return {
       ordered,

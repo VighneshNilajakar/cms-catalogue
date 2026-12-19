@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CMS Host Page (Phase 6 browser tests)</title>
   <link rel="stylesheet" href="/cms/src/styles/cms.css">
+  <style>#catalogue.is-loading { min-height: 100vh; }</style>
 </head>
 <body>
   <a href="#contact">Skip to contact</a>
@@ -13,7 +14,7 @@
     <button type="button" class="host-test-btn">Call the shop</button>
   </header>
   <main>
-    <section id="catalogue" class="cms-root" aria-label="Product catalogue">
+    <section id="catalogue" class="cms-root is-loading" aria-label="Product catalogue">
       <p>Loading catalogue...</p>
     </section>
     <section id="catalogue-second" class="cms-root" aria-label="Second catalogue container">
@@ -35,6 +36,9 @@
     container.addEventListener("cms:ready", (event) => {
       window.__cmsEvents.push({ type: "cms:ready", detail: event.detail });
     });
+    const release = () => container.classList.remove("is-loading");
+    container.addEventListener("cms:ready", release);
+    container.addEventListener("cms:error", release);
     container.addEventListener("cms:error", (event) => {
       window.__cmsEvents.push({ type: "cms:error", detail: event.detail });
     });

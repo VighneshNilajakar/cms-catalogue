@@ -55,6 +55,22 @@ The CMS does **not** monkey-patch, wrap or poll the History API and installs no 
 
 The CMS **never writes to `history.state`**. Every CMS `pushState`/`replaceState` passes the current `history.state` value through unchanged. The CMS reads, merges, replaces or reserves **no key** in `history.state` (including `__cmsCatalogueV1` or `cmsDialog`) and never calls `history.back()`, `forward()` or `go()`. The only reserved names in this contract are the five query parameters above.
 
+## Reserve space for the catalogue (layout shift)
+
+The catalogue grows from one line of fallback text to a full page of cards. Content below it jumps unless the host reserves the space. The CMS's own elements do not shift; the host's sections below do.
+
+Recommended pattern (used by both demo sites):
+
+1. Give the container the class `is-loading` in the HTML: `<section id="catalogue" class="cms-root is-loading">`.
+2. In host CSS: `.is-loading { min-height: 100vh; }` for the container, and in a `<noscript>` block `.cms-root.is-loading { min-height: 0; }` so visitors without JavaScript see no gap.
+3. In the host script, remove the class on the container's `cms:ready` and `cms:error` events, and after a timeout (the demo sites use 20 s) in case the module never loads.
+
+Measured on the demo site at the P4 profile: layout shift 0.86 without this (visitor jumps to `#catalogue` before load) and 0 with it.
+
+## Product cards in the page
+
+`Show more` adds one page of cards at a time, up to about 100 cards in total (`MAX_CARDS_IN_DOM` in `cms/src/ui/cards.js`; 96 with the default page size of 24). Beyond that the button is hidden and visitors narrow the list with search, category or availability. The result count still shows the full number of matching products.
+
 ## Adding another site (§15.5)
 
 To add a third site without touching `cms/src`: copy an existing site folder; edit `config/site.config.json` (name, theme, `paths.data`); generate data with `node tools/gen-data.mjs --site <name>` (or an equivalent that produces a valid snapshot); run `npm run vendor`; run `npm run validate -- sites/<name>` and the parameterised smoke test over `sites/*`. Serve locally with `npm run serve -- <siteDir>` (site root at `/`, as in production).

@@ -6,6 +6,7 @@
   <title>Sunrise Kirana — Fresh groceries every day</title>
   <meta name="description" content="Sunrise Kirana, your neighbourhood grocery in Bengaluru. Browse our catalogue for staples, snacks and daily essentials.">
   <link rel="stylesheet" href="/assets/site.css">
+  <noscript><style>.cms-root.is-loading{min-height:0}</style></noscript>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -38,13 +39,20 @@
         <p class="section-eyebrow">Our products</p>
         <h2 id="catalogue-heading">Product catalogue</h2>
         <p class="section-lead">Search by name or brand, filter by category, and see today’s availability.</p>
-        <section id="catalogue" class="cms-root" aria-label="Product catalogue">
+        <section id="catalogue" class="cms-root is-loading" aria-label="Product catalogue">
           <p>The product catalogue needs JavaScript. If it does not appear, please call us on 00000 00000.</p>
         </section>
         <link rel="stylesheet" href="/cms/styles/cms.css">
         <script type="module">
           import { mountCatalogue } from "/cms/cms.js";
-          mountCatalogue(document.getElementById("catalogue"));
+          const catalogueEl = document.getElementById("catalogue");
+          // Reserve the catalogue's space until it is ready, so the sections
+          // below do not jump when the product cards appear (docs/integration.md).
+          const release = () => catalogueEl.classList.remove("is-loading");
+          catalogueEl.addEventListener("cms:ready", release);
+          catalogueEl.addEventListener("cms:error", release);
+          setTimeout(release, 20000);
+          mountCatalogue(catalogueEl);
         </script>
       </div>
     </section>

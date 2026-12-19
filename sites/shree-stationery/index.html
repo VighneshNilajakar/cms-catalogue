@@ -6,6 +6,7 @@
   <title>Shree Stationery — School & office supplies</title>
   <meta name="description" content="Shree Stationery in Pune. Notebooks, pens, art supplies and office essentials.">
   <link rel="stylesheet" href="/assets/site.css">
+  <noscript><style>.cms-root.is-loading{min-height:0}</style></noscript>
 </head>
 <body>
   <header class="site-header">
@@ -36,13 +37,20 @@
       <div class="wrap">
         <h2 id="catalogue-heading">Catalogue</h2>
         <p>Browse our range and check availability before you drop by.</p>
-        <section id="catalogue" class="cms-root" aria-label="Product catalogue">
+        <section id="catalogue" class="cms-root is-loading" aria-label="Product catalogue">
           <p>The product catalogue needs JavaScript. If it does not appear, please call us on 00000 00000.</p>
         </section>
         <link rel="stylesheet" href="/cms/styles/cms.css">
         <script type="module">
           import { mountCatalogue } from "/cms/cms.js";
-          mountCatalogue(document.getElementById("catalogue"));
+          const catalogueEl = document.getElementById("catalogue");
+          // Reserve the catalogue's space until it is ready, so the sections
+          // below do not jump when the product cards appear (docs/integration.md).
+          const release = () => catalogueEl.classList.remove("is-loading");
+          catalogueEl.addEventListener("cms:ready", release);
+          catalogueEl.addEventListener("cms:error", release);
+          setTimeout(release, 20000);
+          mountCatalogue(catalogueEl);
         </script>
       </div>
     </section>

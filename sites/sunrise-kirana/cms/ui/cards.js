@@ -6,6 +6,16 @@ import { buildImageSources } from "../core/images.js";
 import { formatPrice } from "../core/format.js";
 import { clearChildren, el, listen } from "./dom.js";
 
+// G7 / 14.2: at most about 100 product cards are in the DOM. Show more grows
+// the list by whole pages up to this many cards (a multiple of pageSize, at
+// least one page); beyond that the visitor narrows the list with search,
+// category or availability. One place to change if the target changes.
+export const MAX_CARDS_IN_DOM = 100;
+
+export function maxVisibleCards(pageSize) {
+  return Math.max(1, Math.floor(MAX_CARDS_IN_DOM / pageSize)) * pageSize;
+}
+
 export function createCards({
   t,
   listeners,
@@ -114,7 +124,7 @@ export function createCards({
     },
     renderInto(listEl, ordered, pages, imagesCfg) {
       clearChildren(listEl);
-      const limit = size * Math.max(1, pages || 1);
+      const limit = Math.min(size * Math.max(1, pages || 1), maxVisibleCards(size));
       const visible = ordered.slice(0, limit);
       const fragment = globalThis.document.createDocumentFragment();
       visible.forEach((product, index) => {
@@ -136,7 +146,9 @@ export function createCards({
       return visible.length;
     },
     hasMore(ordered, pages) {
-      return ordered.length > size * Math.max(1, pages || 1);
+      const shown = size * Math.max(1, pages || 1);
+      // No Show more once the card cap is reached, even if more products match.
+      return shown < maxVisibleCards(size) && ordered.length > shown;
     },
   };
 }

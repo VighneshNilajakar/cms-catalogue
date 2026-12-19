@@ -117,3 +117,8 @@ body {
 .site-footer a {
   color: #ffe680;
 }
+
+/* Reserve space for the catalogue while it loads (prevents layout shift below it). */
+.catalogue-section .cms-root.is-loading {
+  min-height: 100vh;
+}

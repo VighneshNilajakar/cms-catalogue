@@ -221,3 +221,32 @@ test("6.8 T-IMGDIR: 10,000 distinct images validate and serve from the flat dire
     await server.close();
   }
 });
+
+test("7.G7 T-DOM-CAP: Show more stops at the card cap and the order stays correct", { timeout: 900000 }, async () => {
+  ensurePerfDataset();
+  const snapshot = await loadExpectationSnapshot(PERF_ROOT);
+  const expected = expectedIds(snapshot, {}, { defaultSort: "name", locale: "en-IN" });
+  const server = await startMappedServer({ dataRoot: PERF_ROOT });
+  const browser = await launchBrowser();
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const tracked = trackPage(page);
+  try {
+    await gotoHost(page, server.origin);
+    await page.waitForSelector(".cms-card", { timeout: 120000 });
+    for (let pages = 2; pages <= 4; pages += 1) {
+      await page.locator(".cms-more__button").click();
+      await page.waitForFunction((n) => document.querySelectorAll(".cms-card").length === n, pages * 24);
+    }
+    assert.equal(await page.locator(".cms-more__button").isVisible(), false, "no Show more at 96 cards");
+    assert.equal(await page.locator(".cms-card").count(), 96);
+    await waitForCardIds(page, expected.ids.slice(0, 96));
+    const summary = await page.locator(".cms-summary__count").textContent();
+    assert.match(summary, new RegExp(`^${expected.total} products?$`), "count still shows all matches");
+    assert.deepEqual(tracked.pageErrors, []);
+  } finally {
+    await context.close();
+    await browser.close();
+    await server.close();
+  }
+});

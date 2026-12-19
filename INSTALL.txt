@@ -1,5 +1,5 @@
-cms-fix-phase7 (docs only, no code change)
+cms-fix-g7 (approved G7 fixes; already built + vendored)
 
-1. Unzip over V:\cms-catalogue (overwrites docs\ac-traceability.md and docs\perf-results.md, adds docs\perf-analysis.md).
-2. Commit:
-   node tools/commit-step.mjs commit phase7-fix "Phase 7 docs: traceability, perf analysis"
+1. Unzip over V:\cms-catalogue (overwrite).
+2. node tools/commit-step.mjs commit phase7-g7 "G7 fixes: CLS reserve, load yields, cached order, card cap"
+3. Optional: npm run test:perf  (new measured numbers; then update docs/perf-results.md)

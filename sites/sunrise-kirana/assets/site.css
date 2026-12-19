@@ -244,3 +244,8 @@ h1, h2, h3, p {
     font-size: 1.5rem;
   }
 }
+
+/* Reserve space for the catalogue while it loads (prevents layout shift below it). */
+.catalogue-section .cms-root.is-loading {
+  min-height: 100vh;
+}
