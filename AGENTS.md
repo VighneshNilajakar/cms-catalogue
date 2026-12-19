@@ -33,6 +33,7 @@ The user only runs commands and does not read intermediate output. An architect 
 - Whenever anything under `cms/src/` changes, run `npm run build` and then `npm run vendor` before committing, so `cms/dist/` and both sites' `cms/` copies match the source. The commit gate runs `node tools/check-vendor.mjs` and refuses the commit otherwise.
 - Generated image bytes depend on the platform's SVG text renderer and fonts. Tests compare image format, size and ids, never image bytes against committed files or another machine. Ids and hashes of data files never depend on image bytes.
 - Browser tests need Chromium, which the user installs (`npx playwright install chromium`). If Chromium is missing, record the browser-dependent checks as MANUAL and finish every step that does not need it; do not block the whole phase for it.
+- Performance tests (Phase 7) measure and report; they never fail on a missed budget, because a miss is a finding for the user (Instructions Phase 7). Run them through their own script (`npm run test:perf`), keep them out of `npm test` and out of the commit gate, write raw runs, medians, p90 and the machine, Node and Chromium versions to `docs/perf-results.md`, and never claim a target was met without the measured number. Implement no fallback (D-16) without the user's approval.
 - Anything needing a real GitHub Pages deployment, a real device, or the network is **manual** and left to the user; never fabricate its result. List it under "Manual" in `docs/VERIFY-<n>.md`.
 
 ## Commands

@@ -271,11 +271,28 @@ test("6.1 T-IMAGE-FALLBACK: a failed image load is replaced once by the letter t
     await page.goto(`${server.origin}/`, { waitUntil: "networkidle" });
     await waitForCards(page);
     // Every card image fails; the error handler swaps in the placeholder.
+    // Card images are lazy (loading="lazy"): the browser only requests the ones near the viewport,
+    // and how far ahead it looks differs between machines and network profiles. Only the first
+    // cards (always visible) are asserted; the rest are checked once they are scrolled into view.
     await page.waitForFunction(
-      () =>
-        document.querySelectorAll(".cms-card").length > 0 &&
-        document.querySelectorAll(".cms-card img.cms-card__image").length === 0 &&
-        document.querySelectorAll(".cms-img-placeholder").length >= 1,
+      () => {
+        const cards = [...document.querySelectorAll(".cms-card")].slice(0, 4);
+        return (
+          cards.length === 4 &&
+          cards.every(
+            (c) => c.querySelector("img.cms-card__image") === null && c.querySelector(".cms-img-placeholder") !== null,
+          )
+        );
+      },
+      null,
+      { timeout: 15000 },
+    );
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForFunction(
+      () => {
+        const last = [...document.querySelectorAll(".cms-card")].slice(-4);
+        return last.length > 0 && last.every((c) => c.querySelector("img.cms-card__image") === null);
+      },
       null,
       { timeout: 15000 },
     );
@@ -285,11 +302,13 @@ test("6.1 T-IMAGE-FALLBACK: a failed image load is replaced once by the letter t
       .first()
       .textContent();
     assert.equal(letter, firstName.trim().charAt(0).toUpperCase());
-    // No retry storm: each distinct image URL was requested at most once
-    // beyond the browser's own srcset choice (one request per <img>).
-    const perUrl = new Map();
-    for (const u of imageRequests) perUrl.set(u, (perUrl.get(u) || 0) + 1);
-    for (const [u, n] of perUrl) assert.ok(n <= 1, `${u} requested ${n} times`);
+    // No retry storm: at most one request per rendered card image. Several cards may share one image
+    // URL (E-22), so the same URL can legitimately be requested once per card.
+    const renderedCards = await page.locator(".cms-card").count();
+    assert.ok(
+      imageRequests.length <= renderedCards,
+      `${imageRequests.length} image requests for ${renderedCards} cards (retry storm?)`,
+    );
     assert.deepEqual(tracked.pageErrors, []);
   } finally {
     await context.close();
