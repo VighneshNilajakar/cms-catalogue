@@ -1,12 +1,12 @@
 # Progress
 
 ## Current state
-Phase: 6   Step: 6.4   Status: done
+Phase: 6   Step: 6.5   Status: done
 Last updated: 2026-12-19   By: OpenCode session (Phase 6 unattended run)
-Summary: Step 6.4 done. Added `tests/browser/freshness-ui.test.mjs` (T-FRESH-UI): every deterministic 9.7 row under Playwright `clock.pauseAt` (−3 min fresh, 12 h fresh with the exact line, exactly 36 h fresh/no banner, 36 h + 1 s stale, ≈82 h stale, −11 min 7 s future), timestamp-missing/invalid scenarios (banner + unknown line), stale banner inside the dialog, and the manifest-only-update scenario loading fresh. Measured 2026-12-19: `npm test` 312 pass / 0 fail, `lint:source` OK (22 files), `lint:css` OK (1 file).
+Summary: Step 6.5 done. Added `tests/browser/failure-modes.test.mjs` (20 tests): T-LOAD-UI loading + slow text; panels per F-04..F-14 (exact section-13 messages, retry presence, no dataset on config failure, no partial catalogue on data failure); F-15 race counts (manifest x2, catalog x1); F-01 stubbed-fetch feature check; F-03 second container; F-16/17/18/33 invalid-records (4 eligible of 7, first-wins, aggregated diagnostics); F-19/20 image fallbacks; F-21 empty; F-23 failed refresh keeps old snapshot; F-24 compact; F-25 strings degradation to the 17.2 builtin subset; F-26/F-31 URL normalisation; F-30 container removal. Every test asserts `mountCatalogue` never threw (`__cmsError` null, no pageerror). F-02 (below-baseline syntax), F-22 (index fault injection), F-27/F-28 (render-exception injection) cannot be triggered in Chromium and are recorded as gaps for step 6.9 instead of faked. Measured 2026-12-19: `npm test` 332 pass / 0 fail, `lint:source` OK (22 files), `lint:css` OK (1 file).
 
 ## Next step
-Step 6.5 (failure modes F-01..F-33 triggerable rows + T-LOAD-UI panels).
+Step 6.6 (refresh/version-change browser tests: update bar, atomic swap, failed refresh, 7.6 race, manifest-only visibility check).
 
 ## Phase log
 | Phase | Status | Date | Tests (unit/int/browser) | Notes |
@@ -58,6 +58,7 @@ Step 6.5 (failure modes F-01..F-33 triggerable rows + T-LOAD-UI panels).
 - Step 6.2 (dialog): `tests/browser/dialog.test.mjs` T-DIALOG native + fallback (showModal removed) (AC-25 dialog parts, AC-30 trap/return parts).
 - Step 6.3 (URL/history): `tests/browser/url-history.test.mjs` T-URL-BROWSER + T-URL-HOSTPUSH-1..3 (AC-10, AC-24 URL part, AC-35); `cms/src/ui/dialog.js` stale-close-event fix found by these tests.
 - Step 6.4 (freshness UI): `tests/browser/freshness-ui.test.mjs` T-FRESH-UI every 9.7 row + timestamp scenarios + dialog banner (AC-11 UI part, AC-12 rendered part, AC-14 scenario load part).
+- Step 6.5 (failure modes): `tests/browser/failure-modes.test.mjs` T-LOAD-UI + F-rows above (AC-02, AC-18, AC-25, AC-26 browser parts; F-02/F-22/F-27/F-28 recorded gaps, A-20).
 
 ### Phase 3 exit result (2026-12-18, measured)
 - Green suite and lints: PASS — `npm test` 214 pass / 0 fail; `lint:source` OK (12 files); `lint:css` OK (0 files).
@@ -102,6 +103,7 @@ Already approved by the user (`Instructions.md` 0.2), recorded here per step 0.6
 
 Implementation decisions (inside the freedom Architecture.md leaves):
 
+- **Step 6.5 (failure modes):** files changed `tests/browser/failure-modes.test.mjs`, this file. Tests 332 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-19 degraded-string assertions use only keys present in the spec-17.2 builtin subset (e.g. `categoryAll`); `loadingSlow`/`searchPlaceholder` are deliberately absent from that subset, and the loading element is created before the strings fetch settles, so the slow-loading assertion is visibility after 5 s rather than exact text. A-20 F-22/F-27/F-28 need fault injection into module internals (index build / per-card and shell render throws) that browser tests cannot reach without sabotaging product code; they are recorded as gaps in step 6.9, not faked. Deviations: none. Open questions: none beyond Q1/Q3. Next: step 6.6.
 - **Step 6.4 (freshness UI):** files changed `tests/browser/freshness-ui.test.mjs`, this file. Tests 312 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-18 `page.clock.pauseAt` (frozen) rather than `install`+`resume`: measured `install` let fake time advance +629 ms during mount, crossing the exactly-36h boundary; waits are driver-side `waitForSelector` because page timers stay frozen (loading itself is fetch/microtask-driven and unaffected). Deviations: none. Open questions: none beyond Q1/Q3. Next: step 6.5.
 - **Step 6.3 (URL/history browser tests + dialog race fix):** files changed `tests/browser/url-history.test.mjs`, `cms/src/ui/dialog.js` (stale native close-event guard), `cms/dist/**` + `sites/*/cms/**` (build/vendor rerun), this file. Tests 303 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-17 direct-link/no-push lengths are compared against a plain-load control page (Chromium seeds an about:blank entry, so fresh-page `history.length` starts at 2); control-close URL assertions wait for the queued native close event to settle. Deviations: none from Architecture.md — the dialog.js change implements 12.4/12.8 (Forward reopens) against a measured race the new tests exposed; no contract change. Open questions: none beyond Q1/Q3. Next: step 6.4.
 - **Step 6.2 (dialog browser tests):** files changed `tests/browser/dialog.test.mjs`, this file. Tests 295 pass / 0 fail; `lint:source` OK (22 files); `lint:css` OK (1 file). Assumptions: A-16 the native focus-trap assertion is that focus never reaches a background page control — Chromium's modal cycle parks focus on BODY/the DIALOG element between wraps because only the close button is sequentially focusable beside the tabindex=-1 heading (measured focus sequence heading -> button -> body -> dialog -> button); the fallback path (manual trap) asserts the strict cycle. Scroll-unlock after a native close waits for the queued close event. Deviations: none. Open questions: none beyond Q1/Q3. Next: step 6.3.
