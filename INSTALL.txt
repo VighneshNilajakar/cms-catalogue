@@ -1,2 +1,10 @@
-Unzip over V:\cms-catalogue, then:
-node tools/commit-step.mjs commit phase7-perf "Record post-G7 perf results"
+cms-prep-deploy
+
+1. Unzip over V:\cms-catalogue (overwrite).
+2. Delete the old catalogue file (it still contains the renamed brand and is no longer referenced):
+   del sites\shree-stationery\data\catalog.62e1c444.json
+3. Check:
+   node tools/validate.mjs sites/sunrise-kirana
+   node tools/validate.mjs sites/shree-stationery
+4. Commit:
+   node tools/commit-step.mjs commit prep-deploy "Prep deploy: fresh lastSyncAt, rename seed brand, nul rule"

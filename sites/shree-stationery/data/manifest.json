@@ -3,11 +3,11 @@
     "id": "shree-stationery"
   },
   "currency": "INR",
-  "datasetVersion": 1,
+  "datasetVersion": 2,
   "files": {
     "catalog": {
       "count": 60,
-      "path": "catalog.62e1c444.json"
+      "path": "catalog.1f9bd1b6.json"
     },
     "stock": {
       "count": 56,
@@ -25,7 +25,7 @@
       800
     ]
   },
-  "lastSyncAt": "2026-12-19T18:45:58+05:30",
-  "publishedAt": "2026-12-19T18:48:46+05:30",
+  "lastSyncAt": "2026-12-21T00:09:51+05:30",
+  "publishedAt": "2026-12-21T00:12:39+05:30",
   "schemaVersion": 1
 }

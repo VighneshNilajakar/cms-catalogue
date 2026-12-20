@@ -432,7 +432,7 @@ export function buildSiteDataset(siteName) {
     acc.add({ name: "Gift Wrapping Paper Roll (pre-order)", brand: "Shree Stationery", desc: "Gift wrap rolls on pre-order.", category: "gift-wrapping", attrs: { pack_size: "roll" } }, null); // E-23
     acc.add({ name: "Recycled A4 Practice Paper 400 sheets", brand: "Shree Saraswati Heritage Paper and Stationery Products India Private Limited", desc: "Recycled practice paper.", category: "notebooks", attrs: { pack_size: "400 sheets", pages: 400 }, _spec: 8 }, { price: 320, a: "in" }); // E-24 very long brand
     acc.add({ name: { en: "Dust-Free Eraser", kn: "ಧೂಳು-ಮುಕ್ತ ಎರೇಸರ್", hi: "धूल-रहित इरेज़र", mr: "धूळ-मुक्त खोडरबर" }, brand: "StudyMate", desc: "Soft dust-free eraser.", category: "pencils", attrs: { pack_size: "1 pc" } }, { price: 8, a: "in" }); // E-11 language map, E-07 no image
-    const brands = ["Shree", "Shree-Pro", "PaperNest", "StudyMate", "ArtKart", "BrightLeaf", "Campus", "Mira's"];
+    const brands = ["Shree", "Shree-Pro", "PaperNest", "StudyMate", "ArtKart", "BrightLeaf", "Pagewise", "Mira's"];
     const items = [
       { item: "Ball Pen Black", cat: "pens", pack: "1 pc", ink: "black" }, { item: "Ball Pen Red", cat: "pens", pack: "1 pc", ink: "red" },
       { item: "HB Pencils Pack", cat: "pencils", pack: "10 pc" }, { item: "Long Notebook Ruled", cat: "notebooks", pack: "172 pages", pages: 172 },

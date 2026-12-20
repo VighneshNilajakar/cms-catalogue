@@ -62,3 +62,6 @@ Do not load all of `Architecture.md`; read only the sections a step cites, using
 ## Handoff rule
 
 At the start of a session read `docs/PROGRESS.md`; at the end of every step update it and commit through the tool; at the end of a phase stop.
+
+## Windows reserved names
+Never redirect output to `nul`, `con` or `aux`, and never create files with those names. The shell here is not cmd; `> nul` creates a real file named `nul` that git cannot add (this broke a commit on 2026-12-21). Discard output with `| Out-Null` only if the shell is PowerShell, otherwise let it print.
