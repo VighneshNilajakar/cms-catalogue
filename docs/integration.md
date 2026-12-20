@@ -76,3 +76,27 @@ Measured on the demo site at the P4 profile: layout shift 0.86 without this (vis
 To add a third site without touching `cms/src`: copy an existing site folder; edit `config/site.config.json` (name, theme, `paths.data`); generate data with `node tools/gen-data.mjs --site <name>` (or an equivalent that produces a valid snapshot); run `npm run vendor`; run `npm run validate -- sites/<name>` and the parameterised smoke test over `sites/*`. Serve locally with `npm run serve -- <siteDir>` (site root at `/`, as in production).
 
 **Step 8.3 finding (recorded):** `tools/gen-data.mjs --site <name>` currently accepts only the two built-in names (`sunrise-kirana`, `shree-stationery`). For a new site, generate a valid snapshot with the count/out mode instead, e.g. `node tools/gen-data.mjs --count 60 --out sites/<name> --seed <name>` (the site must already have `config/site.config.json`), then vendor and validate as above. No `cms/src` change is required; the gap is in the generator CLI's site-name allowlist.
+
+## Publishing to a GitHub Pages repo
+
+`tools/publish-pages.mjs` copies a built site folder from this repo into a **separate** local clone of your GitHub Pages repo. It never runs git in the target and never pushes; it prints the `git add`/`git commit`/`git push` commands for you to run in the target repo.
+
+**Dry-run first (rule):** always run with `--dry-run` first and review what would be copied/deleted/kept, then run the real publish.
+
+```sh
+# 1) Preview (writes nothing)
+node tools/publish-pages.mjs --site sunrise-kirana --target /path/to/yourname.github.io --dry-run
+
+# 2) Publish (copies only changed managed files; prunes stale hashed data/cms files)
+node tools/publish-pages.mjs --site sunrise-kirana --target /path/to/yourname.github.io
+```
+
+Options: `--prune-images` also deletes `img/*.webp` files in the target whose image id is not referenced by the site's catalogue (without it, unreferenced images are kept and listed). The tool refuses unsafe targets (no `.git`, the repo itself/inside it, or the site folder) and never touches `.git`, `CNAME`, `README*`, or `.github/`.
+
+**Stale-banner reminder:** the "Stock information may be out of date" banner appears when `lastSyncAt` is older than 36 hours. Regenerate the data with a fresh `lastSyncAt` before publishing, e.g.:
+
+```sh
+node tools/gen-data.mjs --site sunrise-kirana --last-sync-at 2026-12-19T18:45:58+05:30
+```
+
+(Use the current local time with offset. Then rebuild/vendor/validate as usual before publishing.)

@@ -18,7 +18,8 @@
     "vendor": "node tools/vendor.mjs",
     "vendor:lib": "node tools/vendor-lib.mjs",
     "serve": "node tools/serve.mjs",
-    "validate": "node tools/validate.mjs"
+    "validate": "node tools/validate.mjs",
+    "publish:pages": "node tools/publish-pages.mjs"
   },
   "keywords": [],
   "author": "",
