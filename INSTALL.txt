@@ -1,5 +1,2 @@
-cms-fix-g7 (approved G7 fixes; already built + vendored)
-
-1. Unzip over V:\cms-catalogue (overwrite).
-2. node tools/commit-step.mjs commit phase7-g7 "G7 fixes: CLS reserve, load yields, cached order, card cap"
-3. Optional: npm run test:perf  (new measured numbers; then update docs/perf-results.md)
+Unzip over V:\cms-catalogue, then:
+node tools/commit-step.mjs commit phase7-perf "Record post-G7 perf results"
