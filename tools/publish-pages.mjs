@@ -294,18 +294,6 @@ function planUnreferencedImages(siteDir, target) {
   return unreferenced;
 }
 
-function removeEmptyDirs(root) {
-  if (!existsSync(root) || !statSync(root).isDirectory()) return;
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    if (entry.isDirectory()) removeEmptyDirs(join(root, entry.name));
-  }
-  // only remove if empty (and never remove root itself)
-  const remaining = readdirSync(root);
-  if (remaining.length === 0) {
-    // caller decides whether to remove; handled per case
-  }
-}
-
 function cleanupEmptyDirsUnder(base, target) {
   // remove empty dirs under base (but not base itself), bottom-up; never touch outside target.
   if (!existsSync(base) || !statSync(base).isDirectory()) return;
@@ -318,27 +306,6 @@ function cleanupEmptyDirsUnder(base, target) {
     if (remaining.length === 0) {
       assertInsideTarget(target, base);
       rmSync(base, { recursive: false });
-    }
-  }
-}
-
-function executeCopy(toCopy, target, dryRun) {
-  for (const item of toCopy) {
-    assertInsideTarget(target, item.dest);
-    console.log(`${dryRun ? "WOULD COPY" : "COPY"} ${item.rel}`);
-    if (!dryRun) {
-      mkdirSync(dirname(item.dest), { recursive: true });
-      copyFileSync(item.src, item.dest);
-    }
-  }
-}
-
-function executeDeletes(deletions, target, dryRun, label) {
-  for (const item of deletions) {
-    assertInsideTarget(target, item.path);
-    console.log(`${dryRun ? "WOULD DELETE" : "DELETE"} ${item.rel}${label ? ` (${label})` : ""}`);
-    if (!dryRun) {
-      rmSync(item.path, { force: false });
     }
   }
 }
